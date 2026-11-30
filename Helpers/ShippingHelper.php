@@ -109,7 +109,7 @@ class ShippingHelper
 
 	public function weightOption($weight)
 	{
-		$weight = (float)$weight;
+		$weight = (float) str_replace(',', '.', (string) $weight);
 
 		switch (get_option('woocommerce_weight_unit')) {
 			case 'kg':

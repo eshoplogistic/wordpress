@@ -1014,7 +1014,7 @@ class UnloadingOrder implements ModuleInterface
                 }
 
                 $quantity = (float) ($item['quantity'] ?? 1);
-                $combineWeight += (float) ($item['weight'] ?? 0) * $quantity;
+                $combineWeight += $shippingHelper->weightOption($item['weight'] ?? 0) * $quantity;
                 $combineWidth = max($combineWidth, (float) ($item['width'] ?? 0));
                 $combineLength = max($combineLength, (float) ($item['length'] ?? 0));
                 $combineHeight = max($combineHeight, (float) ($item['height'] ?? 0));
@@ -1032,7 +1032,7 @@ class UnloadingOrder implements ModuleInterface
 
             $defaultFields['order']['combine_places'] = array(
                 'apply' => true,
-                'weight' => $shippingHelper->weightOption($combineWeight),
+                'weight' => $combineWeight,
                 'dimensions' => $shippingHelper->dimensionsOption($combineWidth) . '*' . $shippingHelper->dimensionsOption($combineLength) . '*' . $shippingHelper->dimensionsOption($combineHeight),
             );
         }
