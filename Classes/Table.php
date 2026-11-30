@@ -19,16 +19,33 @@ class Table extends WP_List_Table {
 	}
 
 	function get_columns() {
+		$weightUnits = array(
+			'kg' => __( 'кг', 'eshoplogisticru' ),
+			'g' => __( 'г', 'eshoplogisticru' ),
+			'lbs' => __( 'фунт', 'eshoplogisticru' ),
+			'oz' => __( 'унция', 'eshoplogisticru' ),
+		);
+		$dimensionUnits = array(
+			'mm' => __( 'мм', 'eshoplogisticru' ),
+			'cm' => __( 'см', 'eshoplogisticru' ),
+			'm' => __( 'м', 'eshoplogisticru' ),
+			'in' => __( 'дюйм', 'eshoplogisticru' ),
+			'yd' => __( 'ярд', 'eshoplogisticru' ),
+		);
+		$weightUnit = $weightUnits[get_option('woocommerce_weight_unit')] ?? $weightUnits['kg'];
+		$optionsRepository = new OptionsRepository();
+		$dimensionUnit = $dimensionUnits[$optionsRepository->getOption('wc_esl_shipping_dimension_measurement')] ?? $dimensionUnits['cm'];
+
 		return array(
 			'number'     => __( '№', 'eshoplogisticru' ),
 			'product_id'     => __( 'ID', 'eshoplogisticru' ),
 			'name'   => __( 'Наименование', 'eshoplogisticru' ),
 			'quantity'  => __( 'Кол-во', 'eshoplogisticru' ),
 			'price'  => __( 'Цена, р', 'eshoplogisticru' ),
-			'weight' => __( 'Вес, кг', 'eshoplogisticru' ),
-			'width'  => __( 'Ширина, см', 'eshoplogisticru' ),
-			'length' => __( 'Длина, см', 'eshoplogisticru' ),
-			'height' => __( 'Высота, см', 'eshoplogisticru' ),
+			'weight' => sprintf( __( 'Вес, %s', 'eshoplogisticru' ), $weightUnit ),
+			'width'  => sprintf( __( 'Ширина, %s', 'eshoplogisticru' ), $dimensionUnit ),
+			'length' => sprintf( __( 'Длина, %s', 'eshoplogisticru' ), $dimensionUnit ),
+			'height' => sprintf( __( 'Высота, %s', 'eshoplogisticru' ), $dimensionUnit ),
 			'delete' => __( 'Удалить', 'eshoplogisticru' ),
 		);
 	}
