@@ -5,6 +5,7 @@ namespace eshoplogistic\WCEshopLogistic\Modules;
 use eshoplogistic\WCEshopLogistic\Classes\Shipping\Base;
 use eshoplogistic\WCEshopLogistic\Contracts\ModuleInterface;
 use eshoplogistic\WCEshopLogistic\Services\SessionService;
+use eshoplogistic\WCEshopLogistic\Helpers\SelectedTerminal;
 
 if ( ! defined('ABSPATH') ) {
     exit;
@@ -61,10 +62,16 @@ class OrderCreator implements ModuleInterface
 
 			$shippingMethods = $sessionService->get('shipping_methods') ? $sessionService->get('shipping_methods') : [];
 			$shippingMethodId = $item->get_method_id();
+            if (strpos($shippingMethodId, WC_ESL_PREFIX) !== 0) return;
             $rateData = $item->get_meta('esl_shipping_methods', true);
             $rateData = is_string($rateData) ? json_decode($rateData, true) : $rateData;
+            // Сохранение существующей позиции не должно подменять ПВЗ выбором из чужой сессии.
+            if ($item->get_id()) return;
             if (is_array($rateData) && $rateData) $shippingMethods[$shippingMethodId] = $rateData;
 			$shippingMethods = $this->restoreFrameShippingMethods($sessionService, $shippingMethods, $shippingMethodId);
+            $shippingMethods[$shippingMethodId] = $this->withSelectedTerminal(
+                $shippingMethods[$shippingMethodId] ?? [], $shippingMethodId, $terminal
+            );
 
 			if( isset( $shippingMethods[$shippingMethodId] ) ) {
 				unset($shippingMethods[$shippingMethodId]['terminals']);
@@ -129,6 +136,10 @@ class OrderCreator implements ModuleInterface
             $rateData = is_string($rateData) ? json_decode($rateData, true) : $rateData;
             if (is_array($rateData) && $rateData) $shippingMethods[$shippingMethodId] = $rateData;
 			$shippingMethods  = $this->restoreFrameShippingMethods( $sessionService, $shippingMethods, $shippingMethodId );
+            if (strpos($shippingMethodId, WC_ESL_PREFIX) !== 0) continue;
+            $shippingMethods[$shippingMethodId] = $this->withSelectedTerminal(
+                $shippingMethods[$shippingMethodId] ?? [], $shippingMethodId, $terminal
+            );
 
 			// Мета-данные для позиции доставки (Срок доставки, Пункт выдачи).
 			if ( isset( $shippingMethods[ $shippingMethodId ] ) ) {
@@ -267,6 +278,16 @@ class OrderCreator implements ModuleInterface
 		return isset($parts[1]) && 'mixed' === $parts[1];
 	}
 
+    private function withSelectedTerminal(array $data, $methodId, $terminal)
+    {
+        unset($data['selected_terminal']);
+        if ($this->methodsIsEshopTerminal($methodId)) {
+            $selected = SelectedTerminal::fromText($terminal);
+            if ($selected !== null) $data['selected_terminal'] = $selected;
+        }
+        return $data;
+    }
+
 	private function getFrameTerminalLocation(SessionService $sessionService)
 	{
 		$shippingFrame = $sessionService->get('esl_shipping_frame');
@@ -334,6 +355,7 @@ class OrderCreator implements ModuleInterface
 		if($typeServiceShipping === 'mixed'){
 			$sessionService = new SessionService();
 			$shippingFrame = $sessionService->get('esl_shipping_frame') ? $sessionService->get('esl_shipping_frame') : 0;
+            if (is_string($shippingFrame)) $shippingFrame = maybe_unserialize($shippingFrame);
 			if(isset($shippingFrame['mode']) && $shippingFrame['mode'] == 'terminal'){
 				return true;
 			}

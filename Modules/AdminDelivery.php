@@ -210,6 +210,12 @@ class AdminDelivery implements ModuleInterface
             $cost = $this->options('plugin_enable_price_shipping') ? (float) $chosen['price']['value'] : 0;
             $data = ['admin_recalculated' => true, 'sender_fias' => $calculation['from'], 'debug' => $result['debug'] ?? [], 'data' => array_intersect_key($result['data'], array_flip(['terminal', 'door', 'tariffs'])), 'selected_tariff' => ['code' => $chosen['tariff']['code'] ?? '', 'name' => $chosen['tariff']['name'] ?? '', 'mode' => $mode, 'service' => $service]];
             $data['data'][$mode] = $chosen;
+            if ($mode === 'terminal') {
+                $data['selected_terminal'] = [
+                    'code' => trim((string) $selection['terminal']['code']),
+                    'address' => trim((string) $selection['terminal']['address']),
+                ];
+            }
             $time = trim(($chosen['time']['value'] ?? '') . ' ' . ($chosen['time']['unit'] ?? ''));
             $title = (($selection['name'] ?? '') ?: $service) . ($mode === 'terminal' ? ' — пункт выдачи заказа' : ' — курьер');
             $methodId = WC_ESL_PREFIX . ($this->options('frame_enable') ? 'frame_mixed' : $service . '_' . $mode);

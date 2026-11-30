@@ -11,6 +11,7 @@ use eshoplogistic\WCEshopLogistic\DB\OptionsRepository;
 use eshoplogistic\WCEshopLogistic\Helpers\AddressParser;
 use eshoplogistic\WCEshopLogistic\Helpers\EslLogger;
 use eshoplogistic\WCEshopLogistic\Helpers\ShippingHelper;
+use eshoplogistic\WCEshopLogistic\Helpers\SelectedTerminal;
 use eshoplogistic\WCEshopLogistic\Http\WpHttpClient;
 
 
@@ -259,6 +260,8 @@ class UnloadingOrder implements ModuleInterface
                 $orderItems = $order->get_items();
                 $orderShippings = $order->get_shipping_methods();
                 $address = $order->get_address();
+                // Контакты берём из платёжного адреса, город назначения — из адреса доставки.
+                $address['city'] = $order->get_shipping_city() ?: ($address['city'] ?? '');
                 $addressShipping = $order->get_shipping_address_1();
                 $orderShipping = array();
                 $optionsRepository = new OptionsRepository();
@@ -267,9 +270,8 @@ class UnloadingOrder implements ModuleInterface
 
                 foreach ($orderShippings as $key => $item) {
                     $shippingMethod = wc_get_order_item_meta($item->get_id(), 'esl_shipping_methods', $single = true);
-                    if ($shippingMethod) {
-                        $this->shippingMethods = json_decode($shippingMethod, true);
-                    }
+                    $decodedMethod = is_array($shippingMethod) ? $shippingMethod : json_decode((string) $shippingMethod, true);
+                    $this->shippingMethods = is_array($decodedMethod) ? $decodedMethod : [];
 
                     $orderShipping = array(
                         'id' => $item->get_method_id(),
@@ -315,7 +317,8 @@ class UnloadingOrder implements ModuleInterface
                 }
 
                 if ($typeMethod['type'] === 'terminal') {
-                    $cutAddressShipping = $this->getPartAddressNameTerminal($addressShipping);
+                    $cutAddressShipping = SelectedTerminal::exportAddress($this->shippingMethods)
+                        ?? $this->getPartAddressNameTerminal($addressShipping);
                 }
 
                 $additional = array(

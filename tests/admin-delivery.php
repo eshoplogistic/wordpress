@@ -36,6 +36,7 @@ $call = static function ($method, $data = []) use ($module, $order) {
 try {
     $order->add_product($product, 2);
     $order->set_address(['city' => 'Тверь', 'country' => 'RU', 'address_1' => 'ул. Мира, д. 1'], 'shipping');
+    $order->set_billing_city('Омск');
     $order->set_payment_method('cod');
     $shipping = new WC_Order_Item_Shipping();
     $shipping->set_method_id('wc_esl_frame_mixed');
@@ -81,10 +82,12 @@ try {
     $assert((float) $fresh->get_shipping_total() === 345.0, 'Shipping total not updated');
     $assert((float) $fresh->get_total() >= 545.0, 'Order total not updated');
     $assert($fresh->get_shipping_address_1() === $selection['address'], 'Courier address not updated');
+    $assert($fresh->get_shipping_city() === 'Тверь' && $fresh->get_billing_city() === 'Омск', 'Destination city must be independent of billing city');
     $shippingItems = $fresh->get_items('shipping');
     $item = reset($shippingItems);
     $saved = json_decode($item->get_meta('esl_shipping_methods'), true);
     $assert($saved['selected_tariff']['code'] === '136', 'Tariff not preserved');
+    $assert(!isset($saved['selected_terminal']), 'Courier has terminal metadata');
     $assert(!$call('save', ['token' => $token, 'selection' => wp_json_encode($selection)])['success'], 'Consumed token reused');
     $token = $begin();
     $calculate($token);
@@ -94,6 +97,10 @@ try {
     $fresh = wc_get_order($order->get_id());
     $parts = (new \eshoplogistic\WCEshopLogistic\Modules\UnloadingOrder())->getPartAddressNameTerminal($fresh->get_shipping_address_1());
     $assert($parts['terminal'] === 'TV001', 'Terminal incompatible with export parser');
+    $shippingItems = $fresh->get_items('shipping');
+    $terminalItem = reset($shippingItems);
+    $terminalData = json_decode($terminalItem->get_meta('esl_shipping_methods'), true);
+    $assert($terminalData['selected_terminal'] === $selection['terminal'], 'Selected terminal not saved in shipping metadata');
     $excludeCost = static function () { return '0'; };
     add_filter('pre_option_wc_esl_shipping_plugin_enable_price_shipping', $excludeCost, 20);
     $token = $begin();
@@ -105,6 +112,7 @@ try {
     $shippingItems = $fresh->get_items('shipping');
     $item = reset($shippingItems);
     $assert($item->get_meta('Пункт выдачи') === '', 'Old terminal metadata retained for courier');
+    $assert(!isset(json_decode($item->get_meta('esl_shipping_methods'), true)['selected_terminal']), 'Structured terminal retained for courier');
     remove_filter('pre_option_wc_esl_shipping_plugin_enable_price_shipping', $excludeCost, 20);
     $token = $begin();
     $calculate($token);
