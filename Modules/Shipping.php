@@ -323,10 +323,10 @@ class Shipping implements ModuleInterface
 				if(!$widgetCityEsl || ($city && mb_strtolower($city) != $widgetCityEslName)){
 					$widgetCityEsl = [[]];
 
-					$searchDefault = '';
+					$searchDefault = [];
 					if($city){
-						$searchDefault = $eshopLogisticApi->search($city, '', $region);
-						$searchDefault = $searchDefault->data();
+						$searchResponse = $eshopLogisticApi->search($city, '', $region);
+						$searchDefault = $searchResponse->hasErrors() ? [] : $searchResponse->data();
 
 						// WooCommerce не имеет справочника регионов для RU (свободный текст),
 						// поэтому регион почти никогда не совпадает буквально с эталонным
@@ -334,8 +334,8 @@ class Shipping implements ModuleInterface
 						// совпадения. Если с регионом ничего не нашли, повторяем без него
 						// (регион и так не влияет на выбор результата — берётся первый элемент).
 						if(!isset($searchDefault[0]) && $region){
-							$searchDefault = $eshopLogisticApi->search($city, '', '');
-							$searchDefault = $searchDefault->data();
+							$searchResponse = $eshopLogisticApi->search($city, '', '');
+							$searchDefault = $searchResponse->hasErrors() ? [] : $searchResponse->data();
 						}
 					}
 

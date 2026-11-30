@@ -342,7 +342,8 @@ class ExportFileds {
 		if ( $name === 'sdek' ) {
 			$eshopLogisticApi = new EshopLogisticApi( new WpHttpClient() );
 			$tariffs          = $eshopLogisticApi->apiServiceTariffs( $name );
-			$tariffs          = $tariffs->data();
+			// При сбое API используем сохранённый в заказе тариф без справочника.
+			$tariffs          = $tariffs->hasErrors() ? array() : $tariffs->data();
 			// Тариф не настраивается по умолчанию — показываем тот, что реально применён к заказу,
 			// и запрещаем его менять в форме выгрузки, как в moj_sklad (см. resolveOrderTariff()).
 			$tariffInfo = $this->resolveOrderTariff( $shippingMethods, $order, $deliveryType, $tariffs, $name );
@@ -484,7 +485,8 @@ class ExportFileds {
 		if ( $name === 'postrf'){
 			$eshopLogisticApi = new EshopLogisticApi( new WpHttpClient() );
 			$tariffs          = $eshopLogisticApi->apiServiceTariffs( $name );
-			$tariffs          = $tariffs->data();
+			// При сбое API используем сохранённый в заказе тариф без справочника.
+			$tariffs          = $tariffs->hasErrors() ? array() : $tariffs->data();
 			// Тариф не настраивается по умолчанию — показываем тот, что реально применён к заказу,
 			// и запрещаем его менять в форме выгрузки, как в moj_sklad (см. resolveOrderTariff()).
 			$tariffInfo = $this->resolveOrderTariff( $shippingMethods, $order, $deliveryType, $tariffs, $name );
@@ -721,7 +723,8 @@ class ExportFileds {
 		if ( $name === 'dpd'){
 			$eshopLogisticApi = new EshopLogisticApi( new WpHttpClient() );
 			$tariffs          = $eshopLogisticApi->apiServiceTariffs( $name );
-			$tariffs          = $tariffs->data();
+			// При сбое API используем сохранённый в заказе тариф без справочника.
+			$tariffs          = $tariffs->hasErrors() ? array() : $tariffs->data();
 			$optionsRepository = new OptionsRepository();
 			$exportFormSettings = $optionsRepository->getOption('wc_esl_shipping_export_form');
 			$date = new DateTime();

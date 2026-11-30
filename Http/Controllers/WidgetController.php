@@ -109,7 +109,7 @@ class WidgetController extends Controller {
 		return $sanitized;
 	}
 
-	public function ApiQuery( string $method, array $data = [], string $raw = '' ) {
+	public function ApiQuery( string $method, array $data = [], string $raw = '', bool $cacheCalculation = true ) {
 		$optionsRepository = new OptionsRepository();
 		$eshopLogisticApi  = new EshopLogisticApi( new WpHttpClient() );
 
@@ -169,7 +169,7 @@ class WidgetController extends Controller {
 		if ( $result = json_decode( $result, 1 ) ) {
 			if ( is_array( $result ) ) {
 
-				if ( $calculation && isset( $result['debug'] ) ) {
+                if ( $cacheCalculation && $calculation && isset( $result['debug'] ) ) {
 					if(isset($result['data']['terminal']['price']['value']) && !is_int($result['data']['terminal']['price']['value'])){
 						$result['data']['terminal']['price']['value'] = (int)$result['data']['terminal']['price']['value'];
 					}

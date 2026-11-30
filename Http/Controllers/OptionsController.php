@@ -84,9 +84,11 @@ class OptionsController extends Controller
 		// блокировки по балансу; предыдущее известное состояние аккаунта (баланс/дни/blocked)
 		// при этом не трогаем — оно обновится при следующей успешной синхронизации.
 		if ($info_account->hasErrors()) {
-			$errorMsg = 'API ключ введён некорректно';
+			$errorMsg = 'Не удалось синхронизировать аккаунт с API eShopLogistic. Повторите попытку позже.';
 			$info_account_data = $info_account->jsonSerialize();
-			if (!empty($info_account_data['data']['messages'])) {
+			if (!empty($info_account_data['data']['exception'])) {
+				$errorMsg = 'Ошибка соединения с API eShopLogistic: ' . $info_account_data['data']['exception'];
+			} elseif (!empty($info_account_data['data']['messages'])) {
 				$errorMsg = $info_account_data['data']['messages'];
 			}
 
@@ -110,12 +112,12 @@ class OptionsController extends Controller
 
 			$data['wc_esl_shipping']['account_balance'] = $info_account->data()['balance'];
 			$data['wc_esl_shipping']['account_blocked'] = $info_account->data()['blocked'];
-			$data['wc_esl_shipping']['account_domain'] = $info_account->data()['domain'];
+			$data['wc_esl_shipping']['account_domain'] = $info_account->data()['domain'] ?? $this->options->getOption('wc_esl_shipping_account_domain');
 			$data['wc_esl_shipping']['account_free_days'] = $info_account->data()['free_days'];
 			$data['wc_esl_shipping']['account_paid_days'] = $info_account->data()['paid_days'];
 			$data['wc_esl_shipping']['account_paid_days_text'] = $info_account->data()['paid_days_text'] ?? '';
 			$data['wc_esl_shipping']['account_services'] = $info_account->data()['services'];
-			$data['wc_esl_shipping']['account_settings'] = $info_account->data()['settings'];
+			$data['wc_esl_shipping']['account_settings'] = $info_account->data()['settings'] ?? $this->options->getOption('wc_esl_shipping_account_settings');
 		}
 
 		if(!empty($init_account->data())) {

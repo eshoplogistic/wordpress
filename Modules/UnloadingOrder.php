@@ -359,6 +359,12 @@ class UnloadingOrder implements ModuleInterface
                 if (!$room)
                     $room = get_post_meta($order->get_id(), 'esl_shipping_field_room', true);
 
+                // Перерасчёт меняет адрес доставки. Старые поля оформления заказа могут относиться
+                // к другому городу или адресу и не должны подменять выбор менеджера.
+                if (!empty($this->shippingMethods['admin_recalculated'])) {
+                    $street = $building = $room = '';
+                }
+
                 $district = '';
 
                 // Структурированных полей адреса на чекауте нет - покупатель пишет улицу/дом/
@@ -368,7 +374,7 @@ class UnloadingOrder implements ModuleInterface
                 if ($typeMethod['type'] === 'door' && (!$street || !$building || !$room)) {
                     $parsedAddress = AddressParser::parse(
                         (string) $order->get_shipping_address_1() ?: (string) $order->get_billing_address_1(),
-                        (string) $order->get_shipping_address_2() ?: (string) $order->get_billing_address_2(),
+                        !empty($this->shippingMethods['admin_recalculated']) ? (string) $order->get_shipping_address_2() : ((string) $order->get_shipping_address_2() ?: (string) $order->get_billing_address_2()),
                         (string) $order->get_shipping_city() ?: (string) $order->get_billing_city(),
                         (string) $order->get_shipping_state() ?: (string) $order->get_billing_state()
                     );
