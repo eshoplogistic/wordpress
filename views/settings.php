@@ -1239,7 +1239,7 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                         <div class="tab-pane fade<?php echo esc_attr($carrierSlug === 'sdek' ? ' show active' : ''); ?>"
                                              id="esl-carrier-tab-<?php echo esc_attr($carrierSlug); ?>" role="tabpanel">
 
-											<?php if ( $carrierSlug !== 'halva' ): $carrierPickUp = (string) ( $export_form[ 'default-pick-up-' . $carrierSlug ] ?? '' ); ?>
+											<?php if ( ! in_array( $carrierSlug, array( 'halva', 'fivepost' ), true ) ): $carrierPickUp = (string) ( $export_form[ 'default-pick-up-' . $carrierSlug ] ?? '' ); ?>
                                                 <div class="form-group row align-items-center mb-3">
                                                     <label for="" class="col-sm-5 col-form-label">
 														<?php esc_html_e( 'Способ доставки до терминала ТК по умолчанию', 'eshoplogisticru' ) ?>

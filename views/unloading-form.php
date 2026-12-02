@@ -421,6 +421,9 @@ foreach ( (array) $wc_esl_placesItems as $wc_esl_placeRow ) {
                                 <input class="form-value" id="sender-email" name="sender-email" type="text"
                                        value="<?php echo ( isset( $wc_esl_exportFormSettings['sender-email'] ) ) ? esc_attr($wc_esl_exportFormSettings['sender-email']) : '' ?>">
                             </div>
+                            <?php if ( $wc_esl_typeMethod['name'] === 'fivepost' ): ?>
+                                <input type="hidden" name="pick_up" form="unloading_form" value="1">
+                            <?php else: ?>
                             <div class="form-field">
                                 <label class="label" for="pick_up">Способ доставки до терминала ТК:</label>
 								<?php $wc_esl_defaultPickUp = (string) ( $wc_esl_exportFormSettings['default-pick-up-' . $wc_esl_typeMethod['name']] ?? '' ); ?>
@@ -436,6 +439,7 @@ foreach ( (array) $wc_esl_placesItems as $wc_esl_placeRow ) {
                                 <input class="form-value" id="sender-terminal" name="sender-terminal" type="text"
                                        value="<?php echo ( isset( $wc_esl_exportFormSettings[ 'sender-terminal-' . $wc_esl_typeMethod['name'] ] ) ) ? esc_attr($wc_esl_exportFormSettings[ 'sender-terminal-' . $wc_esl_typeMethod['name'] ]) : '' ?>">
                             </div>
+                            <?php endif; ?>
                             <div class="form-field esl-pickup-address">
                                 <label class="label" for="sender-region">Регион:</label>
                                 <input class="form-value" id="sender-region" name="sender-region" type="text"

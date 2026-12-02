@@ -806,6 +806,11 @@ class UnloadingOrder implements ModuleInterface
             $deliveryId = 'pochtalion';
         }
 
+        // 5Post работает только с забором; код склада берём из настроек службы.
+        if ($deliveryId === 'fivepost') {
+            $data['pick_up'] = '1';
+        }
+
         $defaultFields = array(
             'key' => $apiKey, //Ключ доступа
             'action' => 'create', //Значение: create
@@ -847,6 +852,9 @@ class UnloadingOrder implements ModuleInterface
         }
         if ($data['pick_up'] == '0') {
             $defaultFields['delivery']['location_from']['terminal'] = $data['sender-terminal'];//Идентификатор пункта приёма груза Обязательно, если delivery.location_from.pick_up === false
+        }
+        if ($deliveryId === 'fivepost') {
+            $defaultFields['delivery']['location_from']['terminal'] = $exportFormSettings['sender-terminal-fivepost'] ?? '';
         }
 
         // Код склада отправителя для служб, которым он требуется (например, Яндекс.Доставка). Настраивается в разрезе службы доставки.
