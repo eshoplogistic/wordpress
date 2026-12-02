@@ -116,6 +116,11 @@ try {
     remove_filter('pre_option_wc_esl_shipping_plugin_enable_price_shipping', $excludeCost, 20);
     $token = $begin();
     $calculate($token);
+    delete_transient('wc_esl_admin_' . $token);
+    $expired = $call('save', ['token' => $token, 'selection' => wp_json_encode($selection)]);
+    $assert(!$expired['success'] && strpos($expired['data'], 'Срок действия расчёта истёк') !== false, 'Expired context must explain how to restart');
+    $token = $begin();
+    $calculate($token);
     $fresh->set_shipping_city('Москва');
     $fresh->save();
     $assert(!$call('save', ['token' => $token, 'selection' => wp_json_encode($selection)])['success'], 'Stale order accepted');

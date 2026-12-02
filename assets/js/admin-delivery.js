@@ -3,6 +3,7 @@
     const config = window.wcEslAdminDelivery;
     const trigger = document.getElementById('wc-esl-recalculate');
     if (!config || !trigger) return;
+    const restartKey = `wc-esl-admin-delivery-restart-${config.order}`;
     let dialog, widget, context, city, selected, searchTimer, searchVersion = 0;
     const error = document.getElementById('wc-esl-delivery-error');
     const api = async (action, data = {}) => {
@@ -83,9 +84,15 @@
                 <label>Адрес для курьера <input type="text" data-address placeholder="Улица, дом, квартира"></label>
                 <p data-status role="status">Выберите населённый пункт из результатов поиска.</p>
                 <div id="eShopLogisticWidgetCart" data-lazy-load="false"></div>
-                <p data-selection></p><div class="wc-esl-admin-actions"><button type="button" class="button" data-close>Отмена</button> <button type="button" class="button button-primary" data-apply disabled>Применить доставку</button></div>`;
+                <p data-selection></p><p data-save-error role="alert" hidden></p><div class="wc-esl-admin-actions"><button type="button" class="button" data-restart hidden>Начать новый расчёт</button> <button type="button" class="button" data-close>Отмена</button> <button type="button" class="button button-primary" data-apply disabled>Применить доставку</button></div>`;
             document.body.append(dialog);
             dialog.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => dialog.close()));
+            dialog.querySelector('[data-restart]').addEventListener('click', () => {
+                // SDK монтируется при выполнении ES-модуля только один раз за загрузку страницы.
+                // Новый документ нужен для нового контейнера и контроллера с новым токеном.
+                sessionStorage.setItem(restartKey, '1');
+                window.location.reload();
+            });
             const sender = dialog.querySelector('[data-sender]');
             Object.entries(context.senders).forEach(([value, label]) => sender.add(new Option(label, value)));
             sender.value = context.from;
@@ -125,10 +132,13 @@
             });
             dialog.querySelector('[data-apply]').addEventListener('click', async () => {
                 const apply = dialog.querySelector('[data-apply]');
+                const saveError = dialog.querySelector('[data-save-error]');
                 if (!selected) return;
+                saveError.hidden = true;
                 selected.address = dialog.querySelector('[data-address]').value;
                 if (selected.mode === 'door' && !selected.address.trim()) {
-                    dialog.querySelector('[data-status]').textContent = 'Укажите адрес курьерской доставки.';
+                    saveError.textContent = 'Укажите адрес курьерской доставки.';
+                    saveError.hidden = false;
                     return;
                 }
                 apply.disabled = true;
@@ -136,7 +146,9 @@
                     await api('save', {token: context.token, selection: JSON.stringify(selected)});
                     window.location.reload();
                 } catch (e) {
-                    dialog.querySelector('[data-status]').textContent = e.message;
+                    saveError.textContent = e.message;
+                    saveError.hidden = false;
+                    dialog.querySelector('[data-restart]').hidden = false;
                     apply.disabled = false;
                 }
             });
@@ -151,4 +163,8 @@
         } catch (e) { error.textContent = e.message; }
         finally { trigger.disabled = false; }
     });
+    if (sessionStorage.getItem(restartKey) === '1') {
+        sessionStorage.removeItem(restartKey);
+        trigger.click();
+    }
 })();

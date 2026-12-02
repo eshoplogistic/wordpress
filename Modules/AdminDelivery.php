@@ -115,8 +115,11 @@ class AdminDelivery implements ModuleInterface
     {
         $token = sanitize_key($_REQUEST['token'] ?? '');
         $context = get_transient('wc_esl_admin_' . $token);
-        if (!$context || $context['user'] !== get_current_user_id() || $context['order'] !== $order->get_id() || $context['fingerprint'] !== $this->fingerprint($order)) {
-            throw new \RuntimeException('Заказ изменился или расчёт устарел. Обновите страницу заказа и повторите расчёт.');
+        if (!$context) {
+            throw new \RuntimeException('Срок действия расчёта истёк. Нажмите «Начать новый расчёт» и выберите доставку заново.');
+        }
+        if ($context['user'] !== get_current_user_id() || $context['order'] !== $order->get_id() || $context['fingerprint'] !== $this->fingerprint($order)) {
+            throw new \RuntimeException('Заказ изменился. Нажмите «Начать новый расчёт» и выберите доставку заново.');
         }
         return [$token, $context];
     }
