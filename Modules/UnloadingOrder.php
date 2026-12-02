@@ -914,7 +914,10 @@ class UnloadingOrder implements ModuleInterface
                 // свою ставку по умолчанию). Проверка строго на ''/null, а не empty(): «0» — это валидная ставка 0%.
                 $costVatRate = $exportFormSettings['cost-custom-delivery-' . $deliveryId] ?? '';
                 if ($costVatRate === '' || $costVatRate === null) {
-                    $costVatRate = $defaultFields['delivery']['vat_rate'] !== '' ? $defaultFields['delivery']['vat_rate'] : '-1';
+                    $costVatRate = $defaultFields['delivery']['vat_rate'] ?? '';
+                    if ($costVatRate === '') {
+                        $costVatRate = '-1';
+                    }
                 }
                 $defaultFields['delivery']['vat_rate'] = $costVatRate;
             }
@@ -927,7 +930,14 @@ class UnloadingOrder implements ModuleInterface
             // со служебным delivery-custom-cost и долетал до ТК только у СДЭК.
             $takePaymentFields = (new ExportFileds())->sendExportFields($deliveryId);
             if (isset($takePaymentFields['delivery']) && array_key_exists('take_payment', $takePaymentFields['delivery'])) {
-                $defaultFields['delivery']['take_payment'] = $takePayment;
+                // МС сериализует чекбоксы строкой "1"; сохраняем тот же тип в JSON для 5Post.
+                if ($deliveryId === 'fivepost') {
+                    if ($takePayment) {
+                        $defaultFields['delivery']['take_payment'] = '1';
+                    }
+                } else {
+                    $defaultFields['delivery']['take_payment'] = $takePayment;
+                }
             }
 
             unset($data['delivery']['take_payment'], $data['delivery']['delivery-custom-cost']);
