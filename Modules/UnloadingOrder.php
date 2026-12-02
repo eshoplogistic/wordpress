@@ -975,8 +975,8 @@ class UnloadingOrder implements ModuleInterface
             // со служебным delivery-custom-cost и долетал до ТК только у СДЭК.
             $takePaymentFields = (new ExportFileds())->sendExportFields($deliveryId);
             if (isset($takePaymentFields['delivery']) && array_key_exists('take_payment', $takePaymentFields['delivery'])) {
-                // МС сериализует чекбоксы строкой "1"; сохраняем тот же тип в JSON для 5Post.
-                if ($deliveryId === 'fivepost') {
+                // МС сериализует чекбоксы строкой "1"; сохраняем тот же тип для 5Post и Яндекс.Доставки.
+                if (in_array($deliveryId, array('fivepost', 'yandex'), true)) {
                     if ($takePayment) {
                         $defaultFields['delivery']['take_payment'] = '1';
                     }
