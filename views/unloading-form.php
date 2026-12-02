@@ -276,8 +276,13 @@ foreach ( (array) $wc_esl_placesItems as $wc_esl_placeRow ) {
                                 $wc_esl_wrapperId = '';
                                 $wc_esl_wrapperStyle = '';
                                 $wc_esl_startDisabled = false;
-                                if($wc_esl_name === 'take_payment')
+                                if($wc_esl_name === 'take_payment') {
                                     $wc_esl_styleForm .= ' esl-take-payment-toggle';
+                                    if ($wc_esl_typeDelivery === 'yandex' && $wc_esl_defaultPaymentType === 'cash_on_receipt') {
+                                        $wc_esl_wrapperStyle = 'display: none;';
+                                        $wc_esl_startDisabled = true;
+                                    }
+                                }
 
                                 // ПЭК: показ/скрытие блоков "Данные отправителя"/"Реквизиты организации" по
                                 // типу отправителя, и паспорт/реквизиты получателя по типу получателя.
@@ -350,8 +355,11 @@ foreach ( (array) $wc_esl_placesItems as $wc_esl_placeRow ) {
                                             // Значение по умолчанию из настроек транспортных компаний.
                                             $wc_esl_valueSaved = 'checked';
                                         }
+                                        if ($wc_esl_startDisabled) {
+                                            $wc_esl_valueSaved = '';
+                                        }
                                         ?>
-                                        <input class="form-value" id="<?php echo esc_attr($wc_esl_fieldId); ?>" name="<?php echo esc_attr($wc_esl_nameArr)?>[<?php echo esc_attr($wc_esl_name) ?>]" type="checkbox" <?php echo esc_attr($wc_esl_valueSaved) ?>>
+                                        <input class="form-value" id="<?php echo esc_attr($wc_esl_fieldId); ?>" name="<?php echo esc_attr($wc_esl_nameArr)?>[<?php echo esc_attr($wc_esl_name) ?>]" type="checkbox" <?php echo esc_attr($wc_esl_valueSaved) ?> <?php echo $wc_esl_startDisabled ? 'disabled' : ''; ?>>
 	                                <?php endif; ?>
 	                                <?php if ( $wc_esl_type === 'date' ): ?>
                                         <input class="form-value" id="<?php echo esc_attr($wc_esl_fieldId); ?>" name="<?php echo esc_attr($wc_esl_nameArr)?>[<?php echo esc_attr($wc_esl_name) ?>]" type="date"

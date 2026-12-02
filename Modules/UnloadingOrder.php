@@ -921,6 +921,10 @@ class UnloadingOrder implements ModuleInterface
         // в payload попадать не должен.
         if (isset($data['delivery']) && is_array($data['delivery'])) {
             $takePayment = !empty($data['delivery']['take_payment']);
+            // В Яндекс.Доставке при оплате при получении доставка уже включена в оплату заказа.
+            if ($deliveryId === 'yandex' && ($data['payment_type'] ?? '') === 'cash_on_receipt') {
+                $takePayment = false;
+            }
 
             if (
                 $takePayment
