@@ -395,10 +395,7 @@ window.addEventListener('load', function () {
 // чекбокс "Взять оплату..." и раскрываем/заполняем поле суммы, вместо того чтобы полагаться на
 // оператора вспомнить это руками при каждой выгрузке.
 function eslSyncTakePaymentDefault(select) {
-    if (select.id !== 'payment_type' || select.value !== 'already_paid') {
-        return;
-    }
-    if (select.getAttribute('data-esl-take-payment-default') !== '1') {
+    if (select.id !== 'payment_type') {
         return;
     }
 
@@ -408,13 +405,25 @@ function eslSyncTakePaymentDefault(select) {
     }
 
     let takePaymentCheckbox = form.querySelector('.esl-take-payment-toggle input[type="checkbox"]');
-    if (!takePaymentCheckbox || takePaymentCheckbox.checked) {
+    if (!takePaymentCheckbox) {
         return;
     }
 
-    takePaymentCheckbox.checked = true;
+    // Оплата при получении уже включает доставку — отдельная галка не нужна для всех ТК.
+    let cashOnReceipt = select.value === 'cash_on_receipt';
+    takePaymentCheckbox.closest('.esl-take-payment-toggle').style.display = cashOnReceipt ? 'none' : '';
+    takePaymentCheckbox.disabled = cashOnReceipt;
+    if (cashOnReceipt) {
+        takePaymentCheckbox.checked = false;
+    } else if (select.value === 'already_paid' && select.getAttribute('data-esl-take-payment-default') === '1') {
+        takePaymentCheckbox.checked = true;
+    }
     eslSyncCostToggle(takePaymentCheckbox);
 }
+
+window.addEventListener('load', function () {
+    document.querySelectorAll('#unloading_form select[name="payment_type"]').forEach(eslSyncTakePaymentDefault);
+});
 
 document.addEventListener('change', function (e) {
     if (!e.target.matches('#unloading_form select[name="payment_type"]')) {
