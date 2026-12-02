@@ -1010,8 +1010,8 @@ class UnloadingOrder implements ModuleInterface
         // стороны, а не от отправителя, поэтому для sdek это поле никогда не показывается в
         // настройках (см. views/settings.php::$carrierTabs) и не отправляется.
         $senderCompany = $exportFormSettings['sender-company-' . $deliveryId] ?? '';
-        // 5Post не поддерживает название компании, включая ранее сохранённое значение.
-        if ($deliveryId !== 'fivepost' && $senderCompany !== '') {
+        // 5Post и Яндекс.Доставка не поддерживают название компании, включая ранее сохранённое значение.
+        if (!in_array($deliveryId, array('fivepost', 'yandex'), true) && $senderCompany !== '') {
             $defaultFields['sender']['company'] = $senderCompany;
         }
 

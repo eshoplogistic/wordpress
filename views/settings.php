@@ -1119,7 +1119,6 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
 								'fields' => array(
 									array( 'name' => 'sender-terminal-yandex', 'label' => 'Код терминала отгрузки', 'help' => $terminalHelp, 'type' => 'terminal' ),
 									array( 'name' => 'platform_id-yandex', 'label' => 'Код вашего склада в системе Яндекс.Доставка', 'help' => 'Если у вас настроен график забора грузов курьером Яндекс.Доставка с вашего склада, укажите здесь код вашего склада в системе Яндекс.Доставка. Узнать код склада можно у вашего менеджера Яндекс.Доставка или в разделе «Поддержка» кабинета Яндекс.Доставка' ),
-									array( 'name' => 'sender-company-yandex', 'label' => 'Название компании', 'help' => 'Название компании отправителя. Отображается в накладных.' ),
 								),
 							),
 							'fivepost' => array(
