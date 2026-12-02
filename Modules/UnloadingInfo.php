@@ -31,6 +31,7 @@ class UnloadingInfo
         $order = wc_get_order($orderId);
         $orderShippings = $order ? $order->get_shipping_methods() : [];
         $shippingMethod = '';
+        $shippingMethods = [];
         foreach ($orderShippings as $key => $item) {
             $shippingMethod = wc_get_order_item_meta($item->get_id(), 'esl_shipping_methods', $single = true);
         }
@@ -72,6 +73,15 @@ class UnloadingInfo
             // это не ошибка плагина. Показываем то же самое место, что и пустой disabled-инпут,
             // но с понятным текстом вместо мёртвой кнопки "Скопировать" без значения.
             $rows .= '<div class="esl-info-row"><span class="esl-info-row__label">' . esc_html__('Трек-номер:', 'eshoplogisticru') . '</span><span class="esl-info-row__value esl-info-row__value--muted">' . esc_html__('ещё не присвоен транспортной компанией', 'eshoplogisticru') . '</span></div>';
+        }
+
+        $orderLink = $result['order']['link'] ?? '';
+        if (!is_string($orderLink) || $orderLink === '') {
+            $orderLink = $shippingMethods['answer']['order']['link'] ?? '';
+        }
+        $orderLink = is_string($orderLink) ? esc_url($orderLink, ['http', 'https']) : '';
+        if ($orderLink !== '') {
+            $rows .= '<div class="esl-info-row"><span class="esl-info-row__label">' . esc_html__('Ссылка на заказ в кабинете ТК:', 'eshoplogisticru') . '</span><span class="esl-info-row__value"><a href="' . $orderLink . '" target="_blank" rel="noopener noreferrer">' . esc_html__('Открыть заказ в кабинете ТК', 'eshoplogisticru') . '</a></span></div>';
         }
 
         $html = $errorHtml;
