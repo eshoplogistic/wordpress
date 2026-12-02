@@ -967,7 +967,8 @@ class UnloadingOrder implements ModuleInterface
 
         if (isset($data['products'])) {
             $defaultPlaceVatRate = $exportFormSettings['default-vat-rate-' . $deliveryId] ?? 0;
-            $declaredPriceZero = !empty($exportFormSettings['type-price-null-' . $deliveryId]);
+            // Яндекс.Доставка не допускает обнуление объявленной стоимости, в том числе по старой настройке.
+            $declaredPriceZero = $deliveryId !== 'yandex' && !empty($exportFormSettings['type-price-null-' . $deliveryId]);
 
             foreach ($data['products'] as $item) {
                 if (!is_array($item)) {

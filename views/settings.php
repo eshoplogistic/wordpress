@@ -1418,6 +1418,7 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                                 </div>
 											<?php endif; ?>
 
+                                            <?php if ( $carrierSlug !== 'yandex' ): ?>
                                             <div class="form-group row align-items-center mb-3">
                                                 <label for="" class="col-sm-5 col-form-label">
 													<?php esc_html_e( 'Нулевая объявленная стоимость по умолчанию', 'eshoplogisticru' ) ?>
@@ -1429,6 +1430,7 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                                         <?php echo esc_attr( ! empty( $export_form[ 'type-price-null-' . $carrierSlug ] ) ? 'checked' : '' ); ?>>
                                                 </div>
                                             </div>
+                                            <?php endif; ?>
 
                                             <div class="esl-carrier-extra-fields" data-carrier="<?php echo esc_attr($carrierSlug); ?>" data-loaded="0"></div>
 
