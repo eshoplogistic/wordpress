@@ -254,9 +254,7 @@ foreach ( (array) $wc_esl_placesItems as $wc_esl_placeRow ) {
                             </div>
 
 							<?php foreach ( $wc_esl_fieldDelivery as $wc_esl_nameArr => $wc_esl_arr ):
-								// "Объединить все грузовые места в одно" настраивается только в настройках
-								// службы доставки (вкладка ТК) — здесь, в форме выгрузки конкретного заказа,
-								// не дублируется (было раньше под таблицей "Места", section#content4).
+								// Редактирование объединённого места находится под таблицей «Места».
 								if ( $wc_esl_nameArr === 'order[combine_places]' ) {
 									continue;
 								}
@@ -470,6 +468,15 @@ foreach ( (array) $wc_esl_placesItems as $wc_esl_placeRow ) {
                     <section id="content4">
                         <div class="esl-table-scroll">
 						<?php
+                        // Ограничения как в МС; вес оставляем в единицах магазина.
+                        $wc_esl_placeInputAttrs = array(
+                            'quantity' => 'type="number" min="1" step="1"',
+                            'price' => 'type="number" min="0" step="0.01"',
+                            'weight' => 'type="number" min="0" step="any"',
+                            'width' => 'type="number" min="0" step="any"',
+                            'length' => 'type="number" min="0" step="any"',
+                            'height' => 'type="number" min="0" step="any"',
+                        );
 						$wc_esl_placesDefaults = array(
 							'product_id' => '',
 							'name'       => '',
@@ -508,10 +515,9 @@ foreach ( (array) $wc_esl_placesItems as $wc_esl_placeRow ) {
 													<?php foreach ( $wc_esl_placesColumns as $wc_esl_colKey => $wc_esl_colLabel ): ?>
 														<?php if ( $wc_esl_colKey === 'delete' ): ?>
                                                             <td class="column-delete">
-																<?php if ( $wc_esl_rowIndex !== 0 ): ?>
+
                                                                     <button type="button" class="esl-delete_table_elem" title="<?php esc_attr_e( 'Удалить место', 'eshoplogisticru' ); ?>">&times;</button>
-																<?php endif; ?>
-                                                            </td>
+																</td>
 														<?php elseif ( $wc_esl_colKey === 'number' ): ?>
                                                             <td class="column-number"><span class="esl-place-number"><?php echo esc_html( $wc_esl_rowIndex + 1 ); ?></span></td>
 														<?php else:
@@ -521,7 +527,7 @@ foreach ( (array) $wc_esl_placesItems as $wc_esl_placeRow ) {
 															}
 															?>
                                                             <td class="column-<?php echo esc_attr( $wc_esl_colKey ); ?>">
-                                                                <input type="text" data-field="<?php echo esc_attr( $wc_esl_colKey ); ?>"
+                                                                <input <?php echo $wc_esl_placeInputAttrs[$wc_esl_colKey] ?? 'type="text"'; ?> data-field="<?php echo esc_attr( $wc_esl_colKey ); ?>"
                                                                        name="products[<?php echo esc_attr( $wc_esl_rowIndex ); ?>][<?php echo esc_attr( $wc_esl_colKey ); ?>]"
                                                                        value="<?php echo esc_attr( stripslashes( (string) $wc_esl_cellValue ) ); ?>">
                                                             </td>
@@ -543,7 +549,7 @@ foreach ( (array) $wc_esl_placesItems as $wc_esl_placeRow ) {
                                                 <td class="column-number"><span class="esl-place-number"></span></td>
 											<?php else: ?>
                                                 <td class="column-<?php echo esc_attr( $wc_esl_colKey ); ?>">
-                                                    <input type="text" data-field="<?php echo esc_attr( $wc_esl_colKey ); ?>"
+                                                    <input <?php echo $wc_esl_placeInputAttrs[$wc_esl_colKey] ?? 'type="text"'; ?> data-field="<?php echo esc_attr( $wc_esl_colKey ); ?>"
                                                            value="<?php echo esc_attr( isset( $wc_esl_placesDefaults[ $wc_esl_colKey ] ) ? $wc_esl_placesDefaults[ $wc_esl_colKey ] : '' ); ?>">
                                                 </td>
 											<?php endif; ?>
@@ -552,6 +558,34 @@ foreach ( (array) $wc_esl_placesItems as $wc_esl_placeRow ) {
                                 </template>
                             </div>
                         </div>
+                        <?php
+                        $wc_esl_mergeHelper = new \eshoplogistic\WCEshopLogistic\Classes\Shipping\ExportFileds();
+                        $wc_esl_mergeCarrier = $wc_esl_typeMethod['name'];
+                        if (in_array($wc_esl_mergeCarrier, $wc_esl_mergeHelper->carriersWithOneDelivery(), true)):
+                            $wc_esl_mergeApplied = !empty($wc_esl_exportFormSettings['merge-in-one-' . $wc_esl_mergeCarrier]);
+                            $wc_esl_mergeDimensions = $wc_esl_mergeHelper->combinedPlaceDimensions($wc_esl_mergeCarrier, (array) $wc_esl_exportFormSettings);
+                        ?>
+                        <div class="esl-merge-places">
+                            <input type="hidden" name="merge_places_present" value="1">
+                            <div class="form-field checkbox-area">
+                                <label class="label" for="esl-merge-apply">Объединить все грузовые места в одно</label>
+                                <input id="esl-merge-apply" type="checkbox" name="order[combine_places][apply]" <?php checked($wc_esl_mergeApplied); ?>>
+                            </div>
+                            <div class="esl-merge-options" <?php echo $wc_esl_mergeApplied ? '' : 'hidden'; ?>>
+                                <div class="form-field">
+                                    <label class="label" for="esl-merge-dimensions">Габариты итогового грузового места (Д*Ш*В)</label>
+                                    <input class="form-value" id="esl-merge-dimensions" name="order[combine_places][dimensions]" type="text" value="<?php echo esc_attr($wc_esl_mergeDimensions); ?>" placeholder="20*30*30" <?php disabled(!$wc_esl_mergeApplied); ?>>
+                                    <p class="description">Габариты в сантиметрах, например: 20*30*30.</p>
+                                </div>
+                                <?php if (in_array($wc_esl_mergeCarrier, $wc_esl_mergeHelper->carriersWithInsuranceItems(), true)): ?>
+                                <div class="form-field checkbox-area">
+                                    <label class="label" for="esl-merge-send-items">Передавать состав заказа для страховки</label>
+                                    <input id="esl-merge-send-items" type="checkbox" name="combine_places_send_items" <?php checked(!empty($wc_esl_exportFormSettings['combine-places-send-items-' . $wc_esl_mergeCarrier])); ?> <?php disabled(!$wc_esl_mergeApplied); ?>>
+                                </div>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                        <?php endif; ?>
                     </section>
 
                     <section id="content3">

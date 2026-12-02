@@ -276,6 +276,13 @@ function eslGetOrderSumMismatch(formData) {
         $('#buttonModalUnload').click(function(e) {
             e.preventDefault();
 
+            const form = document.getElementById('unloading_form');
+            if (!form.checkValidity()) {
+                const invalid = form.querySelector(':invalid');
+                if (invalid && invalid.closest('#content4')) document.getElementById('tab4').checked = true;
+                form.reportValidity();
+                return;
+            }
             let formData = $('#unloading_form').serializeControls();
             let mismatch = eslGetOrderSumMismatch(formData);
             if (mismatch) {
@@ -771,3 +778,17 @@ function copyToClipboard(containerid, e) {
         button.textContent = 'Скопировано'
     });
 }
+// Как в МС: параметры объединённого места видны и отправляются только при включённом объединении.
+function eslSyncMergePlaces(checkbox) {
+    const options = checkbox.closest('.esl-merge-places').querySelector('.esl-merge-options');
+    options.hidden = !checkbox.checked;
+    options.querySelectorAll('input').forEach(function (input) {
+        input.disabled = !checkbox.checked;
+    });
+}
+
+document.addEventListener('change', function (event) {
+    if (event.target.matches('.esl-merge-places input[name="order[combine_places][apply]"]')) {
+        eslSyncMergePlaces(event.target);
+    }
+});

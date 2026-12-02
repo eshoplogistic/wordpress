@@ -779,6 +779,32 @@ class ExportFileds {
         );
     }
 
+    /** Службы с order.combine_places в эталонной реализации МС. */
+    public function carriersWithApiCombinePlaces()
+    {
+        return array('sdek', 'delline', 'yandex');
+    }
+
+    /** Габариты в формате МС/API: Д*Ш*В, см; старые раздельные настройки читаются без миграции. */
+    public function combinedPlaceDimensions($name, array $settings, array $fallback = array(0, 0, 0))
+    {
+        $key = 'default-stt-dimensions-' . $name;
+        if (array_key_exists($key, $settings)) {
+            return (string) $settings[$key];
+        }
+        $helper = new \eshoplogistic\WCEshopLogistic\Helpers\ShippingHelper();
+        $hasDimensions = false;
+        foreach (array('length', 'width', 'height') as $axis => $field) {
+            $value = $settings['default-stt-' . $field . '-' . $name] ?? '';
+            if ($value !== '' && (float) $value > 0) {
+                $fallback[$axis] = $helper->dimensionsOption($value);
+                $hasDimensions = true;
+            }
+        }
+        // Частичный старый набор не превращаем в строку с нулевыми осями.
+        return $hasDimensions && min($fallback) > 0 ? implode('*', $fallback) : '';
+    }
+
     public function settingsExportForOneDelivery($name)
     {
         // Одинаковый набор полей "объединения мест" для всех служб, у которых он есть —
@@ -797,18 +823,17 @@ class ExportFileds {
                 'hr||hr||Объединение грузовых мест' => '',
             ),
             'export_stt_one_delivery' => array(
-                'merge_in_one||checkbox||Вместо всех позиций заказа будет сформировано одно грузовое место с суммарной ценой и весом' => $mergeInOne,
-                'default_stt_name||text||Название места' => ($exportFormSettings['default-stt-name-' . $name]) ?? 'Товар',
-                'default_stt_one_delivery_width||number||Габариты по умолчанию (ширина)' => ($exportFormSettings['default-stt-width-' . $name]) ?? '',
-                'default_stt_one_delivery_length||number||Габариты по умолчанию (длина)' => ($exportFormSettings['default-stt-length-' . $name]) ?? '',
-                'default_stt_one_delivery_height||number||Габариты по умолчанию (высота)' => ($exportFormSettings['default-stt-height-' . $name]) ?? '',
+                'merge_in_one||checkbox||Объединить все грузовые места в одно по умолчанию' => $mergeInOne,
+                'dimensions||text||Габариты итогового грузового места (Д*Ш*В), см' => $this->combinedPlaceDimensions($name, (array) $exportFormSettings),
             ),
         );
 
-        // СДЭК и DPD поддерживают API-поле order.combine_places (объединение мест "для страховки":
-        // одно итоговое место, но со списком позиций внутри) — при включённом "Объединении грузовых
-        // мест" даём выбор: реально склеить позиции в одно место (как у остальных ТК), либо оставить
-        // состав заказа и передать габариты/вес итогового места отдельно через order.combine_places.
+        if (!in_array($name, $this->carriersWithApiCombinePlaces(), true)) {
+            $fields['export_stt_one_delivery']['default_stt_name||text||Название места'] = $exportFormSettings['default-stt-name-' . $name] ?? 'Товар';
+        }
+
+        // Для DPD сохраняем существующий выбор передачи состава для страховки.
+        // У служб из МС состав всегда сохраняется, дополнительная галка им не нужна.
         if ( in_array( $name, $this->carriersWithInsuranceItems(), true ) ) {
             $sendItemsForInsurance = ($exportFormSettings['combine-places-send-items-' . $name] ?? '') == 'on' ? 'checked' : '';
             $fields['export_stt_one_delivery']['combine_places_send_items||checkbox||Отправлять состав заказа для страховки||Будет произведена выгрузка 1 грузового места, но с перечнем позиций в нём для корректного оформления страховки'] = $sendItemsForInsurance;
@@ -818,13 +843,10 @@ class ExportFileds {
     }
 
     /**
-     * Службы, у которых объединение мест может выполняться "для страховки" — через API-поле
-     * order.combine_places (одно место + список позиций внутри), а не буквальным слиянием позиций
-     * заказа в одну строку (см. settingsExportForOneDelivery(), tabFieldMap(), Classes/Table.php
-     * и Modules/UnloadingOrder::defaultFieldApiCreate()).
+     * Службы вне эталона МС, у которых сохранён выбор передачи состава для страховки.
      */
     public function carriersWithInsuranceItems() {
-        return array( 'sdek', 'dpd' );
+        return array( 'dpd' );
     }
 
 	/**
@@ -840,9 +862,7 @@ class ExportFileds {
 		$sttFields = array(
 			'export_stt_one_delivery.merge_in_one'                      => 'merge-in-one-' . $carrierSlug,
 			'export_stt_one_delivery.default_stt_name'                  => 'default-stt-name-' . $carrierSlug,
-			'export_stt_one_delivery.default_stt_one_delivery_width'    => 'default-stt-width-' . $carrierSlug,
-			'export_stt_one_delivery.default_stt_one_delivery_length'   => 'default-stt-length-' . $carrierSlug,
-			'export_stt_one_delivery.default_stt_one_delivery_height'   => 'default-stt-height-' . $carrierSlug,
+			'export_stt_one_delivery.dimensions' => 'default-stt-dimensions-' . $carrierSlug,
 		);
 
 		if ( in_array( $carrierSlug, $this->carriersWithInsuranceItems(), true ) ) {
@@ -966,7 +986,7 @@ class ExportFileds {
 		// вложенные чекбоксы, см. eslApplyVisibilityRule() в assets/js/settings.js).
 		if ( in_array( $carrierSlug, $this->carriersWithOneDelivery(), true ) ) {
 			$mergeGroup = 'merge-in-one-fields-' . $carrierSlug;
-			foreach ( array( 'default-stt-name-', 'default-stt-width-', 'default-stt-length-', 'default-stt-height-' ) as $prefix ) {
+			foreach ( array( 'default-stt-name-', 'default-stt-dimensions-' ) as $prefix ) {
 				$groups[ $prefix . $carrierSlug ] = $mergeGroup;
 			}
 			if ( in_array( $carrierSlug, $this->carriersWithInsuranceItems(), true ) ) {

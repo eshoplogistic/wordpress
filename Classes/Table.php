@@ -2,7 +2,6 @@
 
 namespace eshoplogistic\WCEshopLogistic\Classes;
 
-use eshoplogistic\WCEshopLogistic\Classes\Shipping\ExportFileds;
 use eshoplogistic\WCEshopLogistic\DB\OptionsRepository;
 use WP_List_Table;
 
@@ -100,123 +99,34 @@ class Table extends WP_List_Table {
 
 		$records = array();
 		if($items){
-            $optionsRepository  = new OptionsRepository();
-            $exportFormSettings = $optionsRepository->getOption('wc_esl_shipping_export_form');
+            foreach ($items as $key=>$item){
 
-            // СДЭК/DPD с включённой опцией "Отправлять состав заказа для страховки" — несмотря на
-            // "Объединение грузовых мест", таблица "Места" должна показывать позиции заказа как есть
-            // (их вес/габариты для итогового объединённого места уйдут отдельно через
-            // order.combine_places, см. Modules/UnloadingOrder::defaultFieldApiCreate()).
-            $exportFieldsHelper = new ExportFileds();
-            $sendItemsForInsurance = in_array($typeMethod['name'], $exportFieldsHelper->carriersWithInsuranceItems(), true)
-                && !empty($exportFormSettings['combine-places-send-items-' . $typeMethod['name']]);
-
-            if(!empty($exportFormSettings['merge-in-one-' . $typeMethod['name']]) && !$sendItemsForInsurance){
-                $mergeRecords = array();
-                $i = 0;
-                $mergeRecordsKey = '';
-                foreach ($items as $key=>$item){
-
-                    $records[$key] = $item->get_data();
-
-                    if($i == 0){
-                        $mergeRecords[$key] = $records[$key];
-                        $mergeRecordsKey = $key;
-                    }
-
-                    if( isset($records[$key]['variation_id']) && $records[$key]['variation_id'] != 0){
-                        $idProduct = $records[$key]['variation_id'];
-                    }else{
-                        $idProduct = $records[$key]['product_id'];
-                    }
-
-                    $getProductDetail = wc_get_product( $idProduct );
-                    if(!$getProductDetail)
-                        continue;
-
-                    $sku = $getProductDetail->get_sku();
-                    if($sku){
-                        $records[$key]['product_id'] = $sku;
-                    }
-                    $price = $getProductDetail->get_price();
-                    $weight = $getProductDetail->get_weight();
-                    $width = $getProductDetail->get_width();
-                    $length = $getProductDetail->get_length();
-                    $height = $getProductDetail->get_height();
-                    $quantity = $records[$key]['quantity'] ?? 1;
-
-                    $pricePre = $mergeRecords[$mergeRecordsKey]['price'] ?? 0;
-                    $weightPre = $mergeRecords[$mergeRecordsKey]['weight'] ?? 0;
-                    $widthPre = $mergeRecords[$mergeRecordsKey]['width'] ?? 0;
-                    $lengthPre = $mergeRecords[$mergeRecordsKey]['length'] ?? 0;
-                    $heightPre = $mergeRecords[$mergeRecordsKey]['height']?? 0;
-                    $quantitytPre = $mergeRecords[$mergeRecordsKey]['quantityPre']?? 0;
-
-                    $weight = (isset($weight))?round(floatval($weight),2):0;
-                    $width = (isset($width))?round(floatval($width),2):0;
-                    $length = (isset($length))?round(floatval($length),2):0;
-                    $height = (isset($height))?round(floatval($height),2):0;
-
-                    $mergeRecords[$mergeRecordsKey]['quantity'] = $quantity + $quantitytPre;
-                    $mergeRecords[$mergeRecordsKey]['quantityPre'] = $quantity;
-                    $mergeRecords[$mergeRecordsKey]['price'] = ($price * $quantity) + $pricePre;
-                    $mergeRecords[$mergeRecordsKey]['weight'] = ($weight * $quantity) + $weightPre;
-                    $mergeRecords[$mergeRecordsKey]['name'] = $exportFormSettings['default-stt-name-' . $typeMethod['name']] ?? 'Товар';
-
-                    if(!empty($exportFormSettings['default-stt-width-' . $typeMethod['name']])){
-                        $mergeRecords[$mergeRecordsKey]['width'] = $exportFormSettings['default-stt-width-' . $typeMethod['name']];
-                    }else{
-                        $mergeRecords[$mergeRecordsKey]['width'] = ($width > $widthPre)?$width:$widthPre;
-                    }
-
-                    if(!empty($exportFormSettings['default-stt-length-' . $typeMethod['name']])){
-                        $mergeRecords[$mergeRecordsKey]['length'] = $exportFormSettings['default-stt-length-' . $typeMethod['name']];
-                    }else{
-                        $mergeRecords[$mergeRecordsKey]['length'] = ($length > $lengthPre)?$length:$lengthPre;
-                    }
-
-                    if(!empty($exportFormSettings['default-stt-height-' . $typeMethod['name']])){
-                        $mergeRecords[$mergeRecordsKey]['height'] = $exportFormSettings['default-stt-height-' . $typeMethod['name']];
-                    }else{
-                        $mergeRecords[$mergeRecordsKey]['height'] = ($height > $heightPre)?$height:$heightPre;
-                    }
-
-                    $i++;
+                $records[$key] = $item->get_data();
+                if( isset($records[$key]['variation_id']) && $records[$key]['variation_id'] != 0){
+                    $idProduct = $records[$key]['variation_id'];
+                }else{
+                    $idProduct = $records[$key]['product_id'];
                 }
 
-                $records = $mergeRecords;
-            }else{
-                foreach ($items as $key=>$item){
+                $getProductDetail = wc_get_product( $idProduct );
+                if(!$getProductDetail)
+                    continue;
 
-                    $records[$key] = $item->get_data();
-                    if( isset($records[$key]['variation_id']) && $records[$key]['variation_id'] != 0){
-                        $idProduct = $records[$key]['variation_id'];
-                    }else{
-                        $idProduct = $records[$key]['product_id'];
-                    }
-
-                    $getProductDetail = wc_get_product( $idProduct );
-                    if(!$getProductDetail)
-                        continue;
-
-                    $sku = $getProductDetail->get_sku();
-                    if($sku){
-                        $records[$key]['product_id'] = $sku;
-                    }
-                    $price = $getProductDetail->get_price();
-                    $weight = $getProductDetail->get_weight();
-                    $width = $getProductDetail->get_width();
-                    $length = $getProductDetail->get_length();
-                    $height = $getProductDetail->get_height();
-                    $records[$key]['price'] = $price;
-                    $records[$key]['weight'] = (isset($weight))?round(floatval($weight),2):0;
-                    $records[$key]['width'] = (isset($width))?round(floatval($width),2):0;
-                    $records[$key]['length'] = (isset($length))?round(floatval($length),2):0;
-                    $records[$key]['height'] = (isset($height))?round(floatval($height),2):0;
+                $sku = $getProductDetail->get_sku();
+                if($sku){
+                    $records[$key]['product_id'] = $sku;
                 }
+                $price = $getProductDetail->get_price();
+                $weight = $getProductDetail->get_weight();
+                $width = $getProductDetail->get_width();
+                $length = $getProductDetail->get_length();
+                $height = $getProductDetail->get_height();
+                $records[$key]['price'] = $price;
+                $records[$key]['weight'] = (isset($weight))?round(floatval($weight),2):0;
+                $records[$key]['width'] = (isset($width))?round(floatval($width),2):0;
+                $records[$key]['length'] = (isset($length))?round(floatval($length),2):0;
+                $records[$key]['height'] = (isset($height))?round(floatval($height),2):0;
             }
-
-
 		}
 
 		//$records[] = $wpdb->get_results( $query );
