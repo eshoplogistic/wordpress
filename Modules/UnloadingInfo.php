@@ -64,7 +64,7 @@ class UnloadingInfo
         if (isset($result['state']['service_status']['description'])) {
             $rows .= '<div class="esl-info-row"><span class="esl-info-row__label">' . esc_html__('Описание:', 'eshoplogisticru') . '</span><span class="esl-info-row__value">' . esc_html($result['state']['service_status']['description']) . '</span></div>';
         }
-        $trackCode = UnloadingOrder::extractTrackCode($result);
+        $trackCode = UnloadingOrder::extractTrackCode($result, $orderType);
         if ($trackCode !== '') {
             $rows .= '<div class="esl-info-row esl-info-row--copy"><span class="esl-info-row__label">' . esc_html__('Трек-номер:', 'eshoplogisticru') . '</span><span class="esl-info-row__value esl-copy-control"><input type="text" value="' . esc_attr($trackCode) . '" id="copyText2" disabled><button id="copyBut2" class="button button-primary esl-copy-btn" onclick="copyToClipboard(copyText2, this)">' . esc_html__('Скопировать трек', 'eshoplogisticru') . '</button></span></div>';
         } elseif (isset($result['state'])) {

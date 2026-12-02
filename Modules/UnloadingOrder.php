@@ -619,7 +619,7 @@ class UnloadingOrder implements ModuleInterface
     }
 
     /**
-     * Нормализует публичный трек 5Post, сохраняя внутренний идентификатор заказа.
+     * Нормализует публичный трек службы, сохраняя внутренний идентификатор заказа.
      *
      * @param mixed $status Ответ API.
      * @param string $service Служба доставки.
@@ -627,6 +627,25 @@ class UnloadingOrder implements ModuleInterface
      */
     public static function normalizeTracking($status, $service)
     {
+        if ($service === 'yandex' && is_array($status)) {
+            // state.tracking может содержать URL маршрута. Номер берём из track_code,
+            // а state.number — номер заказа магазина, его треком подменять нельзя.
+            $trackCode = '';
+            foreach ([$status['order']['track_code'] ?? '', $status['state']['tracking'] ?? ''] as $candidate) {
+                if (!is_scalar($candidate)) {
+                    continue;
+                }
+                $candidate = trim((string) $candidate);
+                if ($candidate !== '' && !preg_match('~^(?:https?://|//)~i', $candidate)) {
+                    $trackCode = preg_replace('/^LO-?/i', '', $candidate);
+                    break;
+                }
+            }
+            $status['state']['tracking'] = $trackCode;
+            $status['order']['track_code'] = $trackCode;
+            return $status;
+        }
+
         if ($service !== 'fivepost' || !is_array($status)) {
             return $status;
         }
@@ -644,7 +663,7 @@ class UnloadingOrder implements ModuleInterface
     }
 
     /** @return string */
-    public static function extractTrackCode($status)
+    public static function extractTrackCode($status, $service = '')
     {
         if (!is_array($status)) {
             return '';
@@ -653,7 +672,7 @@ class UnloadingOrder implements ModuleInterface
         foreach ([
             $status['state']['tracking'] ?? '',
             $status['order']['track_code'] ?? '',
-            $status['state']['number'] ?? '',
+            $service === 'yandex' ? '' : ($status['state']['number'] ?? ''),
         ] as $candidate) {
             if (is_scalar($candidate) && (string) $candidate !== '') {
                 return (string) $candidate;
@@ -684,7 +703,7 @@ class UnloadingOrder implements ModuleInterface
             }));
         }
 
-        $trackCode = self::extractTrackCode($resultTracking);
+        $trackCode = self::extractTrackCode($resultTracking, $service);
         if ($trackCode !== '') {
             $shippingMethods['tracking'] = $trackCode;
         }
