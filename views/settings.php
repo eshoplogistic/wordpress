@@ -1125,7 +1125,7 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
 							'fivepost' => array(
 								'label' => '5POST', 'take_payment' => true,
 								'fields' => array(
-									array( 'name' => 'sender-terminal-fivepost', 'label' => 'Код терминала отгрузки', 'help' => $terminalHelp, 'type' => 'terminal' ),
+									array( 'name' => 'sender-terminal-fivepost', 'label' => 'Код вашего склада в системе 5POST', 'help' => 'Код вашего склада в личном кабинете 5POST.' ),
 								),
 							),
 							'postrf'   => array(
