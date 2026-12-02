@@ -502,7 +502,7 @@ class UnloadingOrder implements ModuleInterface
         if (!is_array($shippingMethods)) {
             $shippingMethods = [];
         }
-        $shippingMethods['answer'] = $result->data();
+        $shippingMethods['answer'] = self::normalizeTracking($result->data(), $deliveryId);
 
         // Сразу после успешной выгрузки — попытка немедленно сменить статус заказа
         // (настройка «Статус заказа сразу после выгрузки»), не дожидаясь трек-номера.
@@ -550,7 +550,7 @@ class UnloadingOrder implements ModuleInterface
 
             if (!$resultGet->hasErrors()) {
                 unset($shippingMethods['pending_confirmation']);
-                $this->applyTrackingResult($orderShippingId, $shippingMethods, $resultGet->data());
+                $this->applyTrackingResult($orderShippingId, $shippingMethods, $resultGet->data(), $deliveryId);
                 return $resultGet;
             }
 
@@ -567,7 +567,7 @@ class UnloadingOrder implements ModuleInterface
             $resultGet = $eshopLogisticApi->apiExportCreateSdek($dataGet);
 
             if (!$resultGet->hasErrors()) {
-                $this->applyTrackingResult($orderShippingId, $shippingMethods, $resultGet->data());
+                $this->applyTrackingResult($orderShippingId, $shippingMethods, $resultGet->data(), $deliveryId);
                 return $resultGet;
             }
 
@@ -580,7 +580,7 @@ class UnloadingOrder implements ModuleInterface
         sleep(3);
         $resultGet = $eshopLogisticApi->apiExportCreateSdek($dataGet);
         if (!$resultGet->hasErrors()) {
-            $this->applyTrackingResult($orderShippingId, $shippingMethods, $resultGet->data());
+            $this->applyTrackingResult($orderShippingId, $shippingMethods, $resultGet->data(), $deliveryId);
         } else {
             $this->saveShippingMethods($orderShippingId, $shippingMethods);
         }
@@ -619,10 +619,31 @@ class UnloadingOrder implements ModuleInterface
     }
 
     /**
-     * @param mixed $status Ответ infoOrder('get').
+     * Нормализует публичный трек 5Post, сохраняя внутренний идентификатор заказа.
      *
-     * @return string
+     * @param mixed $status Ответ API.
+     * @param string $service Служба доставки.
+     * @return mixed
      */
+    public static function normalizeTracking($status, $service)
+    {
+        if ($service !== 'fivepost' || !is_array($status)) {
+            return $status;
+        }
+
+        // UUID в tracking у 5Post — внутренний ID. Публичный поиск использует номер магазина.
+        foreach ([$status['state']['number'] ?? '', $status['order']['number'] ?? ''] as $number) {
+            if (is_scalar($number) && (string) $number !== '') {
+                $status['state']['tracking'] = (string) $number;
+                $status['order']['track_code'] = (string) $number;
+                break;
+            }
+        }
+
+        return $status;
+    }
+
+    /** @return string */
     public static function extractTrackCode($status)
     {
         if (!is_array($status)) {
@@ -647,8 +668,9 @@ class UnloadingOrder implements ModuleInterface
      * @param array $shippingMethods
      * @param array $resultTracking
      */
-    private function applyTrackingResult($orderShippingId, array $shippingMethods, $resultTracking)
+    private function applyTrackingResult($orderShippingId, array $shippingMethods, $resultTracking, $service = '')
     {
+        $resultTracking = self::normalizeTracking($resultTracking, $service);
         // Ответ create у части ТК (СДЭК) содержит только order.id — ссылка, номер и
         // трек-код приходят в ответе get в блоке order. Домерживаем его в answer.order,
         // иначе шорткоды писем (answer.order.tracking/track_code) остаются пустыми.
@@ -1205,7 +1227,7 @@ class UnloadingOrder implements ModuleInterface
             return $result->jsonSerialize();
         }
 
-        return $result->data();
+        return self::normalizeTracking($result->data(), $type);
     }
 
     /**
