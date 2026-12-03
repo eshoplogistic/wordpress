@@ -373,23 +373,15 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
 
                         <div class="card-body">
                             <form action="/" method="post" id="eslPayTypeForm">
-                                <table class="table table-striped">
-                                    <thead>
-                                    <th scope="col">#</th>
-                                    <th scope="col"><?php echo esc_html( \eshoplogistic\WCEshopLogistic\DB\PaymentGatewaysRepository::PAYTYPE_CASH_RU ) ?></th>
-                                    <th scope="col"><?php echo esc_html( \eshoplogistic\WCEshopLogistic\DB\PaymentGatewaysRepository::PAYTYPE_CARD_RU ) ?></th>
-                                    <th scope="col"><?php echo esc_html( \eshoplogistic\WCEshopLogistic\DB\PaymentGatewaysRepository::PAYTYPE_CASHLESS_RU ) ?></th>
-                                    <th scope="col"><?php echo esc_html( \eshoplogistic\WCEshopLogistic\DB\PaymentGatewaysRepository::PAYTYPE_PREPAY_RU ) ?></th>
-                                    <th scope="col"><?php echo esc_html( \eshoplogistic\WCEshopLogistic\DB\PaymentGatewaysRepository::PAYTYPE_UPON_RU ) ?></th>
-                                    </thead>
-                                    <tbody>
-
-									<?php if ( ! empty( $paymentGateways ) ) : ?>
-										<?php foreach ( $paymentGateways as $paymentGateway ) : ?>
-                                            <tr>
-                                                <th scope="row"><?php echo esc_attr( $paymentGateway->title ) ?></th>
-                                                <td>
-                                                    <input
+                                <p class="esl-payment-description"><?php esc_html_e( 'Для каждого способа оплаты магазина выберите соответствующий тип оплаты eShopLogistic.', 'eshoplogisticru' ); ?></p>
+                                <div class="esl-payment-methods">
+                                <?php if ( ! empty( $paymentGateways ) ) : ?>
+                                    <?php foreach ( $paymentGateways as $paymentGateway ) : ?>
+                                        <fieldset class="esl-payment-method">
+                                            <legend><?php echo esc_html( $paymentGateway->title ); ?></legend>
+                                            <div class="esl-payment-choices">
+                                                <label class="esl-payment-choice">
+<input
                                                             type="radio"
                                                             name="esl_pay_type[<?php echo esc_attr( $paymentGateway->id ) ?>]"
                                                             value="<?php echo esc_attr(\eshoplogistic\WCEshopLogistic\DB\PaymentGatewaysRepository::PAYTYPE_CASH) ?>"
@@ -397,9 +389,10 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
 														        <?php echo ( $paymentMethods[ $paymentGateway->id ] === \eshoplogistic\WCEshopLogistic\DB\PaymentGatewaysRepository::PAYTYPE_CASH ) ? 'checked' : '' ?>
                                                             <?php endif; ?>
                                                     />
-                                                </td>
-                                                <td>
-                                                    <input
+                                                    <span><?php echo esc_html( \eshoplogistic\WCEshopLogistic\DB\PaymentGatewaysRepository::PAYTYPE_CASH_RU ); ?></span>
+                                                </label>
+                                                <label class="esl-payment-choice">
+<input
                                                             type="radio"
                                                             name="esl_pay_type[<?php echo esc_attr( $paymentGateway->id ) ?>]"
                                                             value="<?php echo esc_attr(\eshoplogistic\WCEshopLogistic\DB\PaymentGatewaysRepository::PAYTYPE_CARD) ?>"
@@ -407,9 +400,10 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                                                 <?php echo ( $paymentMethods[ $paymentGateway->id ] === \eshoplogistic\WCEshopLogistic\DB\PaymentGatewaysRepository::PAYTYPE_CARD ) ? 'checked' : '' ?>
 	                                                        <?php endif; ?>
                                                     />
-                                                </td>
-                                                <td>
-                                                    <input
+                                                    <span><?php echo esc_html( \eshoplogistic\WCEshopLogistic\DB\PaymentGatewaysRepository::PAYTYPE_CARD_RU ); ?></span>
+                                                </label>
+                                                <label class="esl-payment-choice">
+<input
                                                             type="radio"
                                                             name="esl_pay_type[<?php echo esc_attr( $paymentGateway->id ) ?>]"
                                                             value="<?php echo esc_attr(\eshoplogistic\WCEshopLogistic\DB\PaymentGatewaysRepository::PAYTYPE_CASHLESS) ?>"
@@ -417,9 +411,10 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
 														        <?php echo ( $paymentMethods[ $paymentGateway->id ] === \eshoplogistic\WCEshopLogistic\DB\PaymentGatewaysRepository::PAYTYPE_CASHLESS ) ? 'checked' : '' ?>
 	                                                        <?php endif; ?>
                                                     />
-                                                </td>
-                                                <td>
-                                                    <input
+                                                    <span><?php echo esc_html( \eshoplogistic\WCEshopLogistic\DB\PaymentGatewaysRepository::PAYTYPE_CASHLESS_RU ); ?></span>
+                                                </label>
+                                                <label class="esl-payment-choice">
+<input
                                                             type="radio"
                                                             name="esl_pay_type[<?php echo esc_attr( $paymentGateway->id ) ?>]"
                                                             value="<?php echo esc_attr(\eshoplogistic\WCEshopLogistic\DB\PaymentGatewaysRepository::PAYTYPE_PREPAY) ?>"
@@ -427,9 +422,10 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
 														        <?php echo ( $paymentMethods[ $paymentGateway->id ] === \eshoplogistic\WCEshopLogistic\DB\PaymentGatewaysRepository::PAYTYPE_PREPAY ) ? 'checked' : '' ?>
 	                                                        <?php endif; ?>
                                                     />
-                                                </td>
-                                                <td>
-                                                    <input
+                                                    <span><?php echo esc_html( \eshoplogistic\WCEshopLogistic\DB\PaymentGatewaysRepository::PAYTYPE_PREPAY_RU ); ?></span>
+                                                </label>
+                                                <label class="esl-payment-choice">
+<input
                                                             type="radio"
                                                             name="esl_pay_type[<?php echo esc_attr( $paymentGateway->id ) ?>]"
                                                             value="<?php echo ( $moduleVersion ) ? esc_attr(\eshoplogistic\WCEshopLogistic\DB\PaymentGatewaysRepository::PAYTYPE_UPON_V2) : esc_attr(\eshoplogistic\WCEshopLogistic\DB\PaymentGatewaysRepository::PAYTYPE_UPON) ?>"
@@ -443,13 +439,15 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
 														}
 														?>
                                                     />
-                                                </td>
-                                            </tr>
-
-										<?php endforeach; ?>
-									<?php endif; ?>
-                                    </tbody>
-                                </table>
+                                                    <span><?php echo esc_html( \eshoplogistic\WCEshopLogistic\DB\PaymentGatewaysRepository::PAYTYPE_UPON_RU ); ?></span>
+                                                </label>
+                                            </div>
+                                        </fieldset>
+                                    <?php endforeach; ?>
+                                <?php else : ?>
+                                    <p><?php esc_html_e( 'Нет включённых способов оплаты. Добавьте их в настройках WooCommerce.', 'eshoplogisticru' ); ?></p>
+                                <?php endif; ?>
+                                </div>
 
                                 <button class="btn btn-primary" type="submit">
 									<?php esc_html_e( 'Сохранить', 'eshoplogisticru' ) ?>

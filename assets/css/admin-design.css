@@ -544,3 +544,49 @@ tr:has([id^="woocommerce_wc_esl_"]) > :is(th, td) { padding: 20px; }
 
 #modal-esl-add-field #content-add-field_ajax { position: relative; }
 #modal-esl-add-field #content-add-field_ajax[aria-busy="true"] { min-height: 180px; }
+
+#wcEslSettings #eslPayTypeForm { position: relative; }
+#wcEslSettings #eslPayTypeForm .esl-payment-description { margin: 0 0 24px; color: var(--esl-text-muted); }
+#wcEslSettings #eslPayTypeForm .esl-payment-methods { display: grid; gap: 16px; margin-bottom: 24px; max-width: 1080px; }
+#wcEslSettings #eslPayTypeForm .esl-payment-method {
+    min-width: 0;
+    margin: 0;
+    padding: 18px 20px 20px;
+    border: 1px solid var(--esl-border-soft);
+    border-radius: 12px;
+    background: var(--esl-bg-soft);
+}
+#wcEslSettings #eslPayTypeForm .esl-payment-method legend {
+    float: left;
+    width: 100%;
+    margin: 0 0 14px;
+    padding: 0;
+    color: var(--esl-text);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+#wcEslSettings #eslPayTypeForm .esl-payment-choices { display: flex; flex-wrap: wrap; clear: both; gap: 10px; }
+#wcEslSettings #eslPayTypeForm .esl-payment-choice {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 42px;
+    margin: 0;
+    padding: 10px 14px;
+    border: 1px solid var(--esl-border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--esl-text);
+    font-size: 14px;
+    line-height: 20px;
+    cursor: pointer;
+    transition: border-color .15s, background-color .15s;
+}
+#wcEslSettings #eslPayTypeForm .esl-payment-choice:hover { border-color: var(--esl-accent); }
+#wcEslSettings #eslPayTypeForm .esl-payment-choice:has(:checked) { border-color: var(--esl-accent); background: var(--esl-accent-soft); color: var(--esl-accent-dark); }
+#wcEslSettings #eslPayTypeForm .esl-payment-choice:has(:focus-visible) { outline: 2px solid var(--esl-accent); outline-offset: 2px; }
+#wcEslSettings #eslPayTypeForm input[type="radio"] { flex: 0 0 18px; width: 18px; height: 18px; margin: 0; accent-color: var(--esl-accent); }
+@media (max-width: 575px) {
+    #wcEslSettings #eslPayTypeForm .esl-payment-choice { width: 100%; }
+}
