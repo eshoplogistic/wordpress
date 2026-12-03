@@ -648,6 +648,9 @@ tr:has([id^="woocommerce_wc_esl_"]) > :is(th, td) { padding: 20px; }
 #wcEslSettings .help-tip:focus-within { z-index: 10; }
 #wcEslSettings .help-tip:focus-within p { display: block; }
 
+/* The hover bridge above this tooltip would cover the adjacent reset button. */
+#wcEslSettings #esl-reset-cache-help::after { display: none; }
+
 #modal-esl-terminal-search #content-terminal-search_ajax,
 #modal-esl-freight-search #content-freight-search_ajax { position: relative; }
 #modal-esl-terminal-search #content-terminal-search_ajax[aria-busy="true"],

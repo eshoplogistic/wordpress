@@ -98,9 +98,14 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                         <div class="card-header">
 							<?php esc_html_e('Основные настройки', 'eshoplogisticru' ) ?>
 
-                            <button class="btn btn-primary" id="updateCache">
-								<?php esc_html_e( 'Сбросить кэш', 'eshoplogisticru' ) ?>
-                            </button>
+                            <div class="d-inline-flex align-items-center">
+                                <button type="button" class="btn btn-primary" id="updateCache">
+								    <?php esc_html_e( 'Сбросить кэш', 'eshoplogisticru' ) ?>
+                                </button>
+                                <div class="help-tip ml-2" tabindex="0" aria-label="<?php esc_attr_e( 'Для чего нужен сброс кэша', 'eshoplogisticru' ); ?>" aria-describedby="esl-reset-cache-help">
+                                    <p id="esl-reset-cache-help" role="tooltip"><?php esc_html_e( 'Плагин временно сохраняет данные о доставке, чтобы работать быстрее. Если вы изменили настройки в личном кабинете eShopLogistic, а в магазине всё ещё отображаются старые данные, сбросьте кэш. Плагин заново загрузит данные при следующем обращении.', 'eshoplogisticru' ); ?></p>
+                                </div>
+                            </div>
                         </div>
                         <div class="card-body">
 
