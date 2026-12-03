@@ -832,22 +832,9 @@ class ExportFileds {
             $fields['export_stt_one_delivery']['default_stt_name||text||Название места'] = $exportFormSettings['default-stt-name-' . $name] ?? 'Товар';
         }
 
-        // Для DPD сохраняем существующий выбор передачи состава для страховки.
-        // У служб из МС состав всегда сохраняется, дополнительная галка им не нужна.
-        if ( in_array( $name, $this->carriersWithInsuranceItems(), true ) ) {
-            $sendItemsForInsurance = ($exportFormSettings['combine-places-send-items-' . $name] ?? '') == 'on' ? 'checked' : '';
-            $fields['export_stt_one_delivery']['combine_places_send_items||checkbox||Отправлять состав заказа для страховки||Будет произведена выгрузка 1 грузового места, но с перечнем позиций в нём для корректного оформления страховки'] = $sendItemsForInsurance;
-        }
-
         return $fields;
     }
 
-    /**
-     * Службы вне эталона МС, у которых сохранён выбор передачи состава для страховки.
-     */
-    public function carriersWithInsuranceItems() {
-        return array( 'dpd' );
-    }
 
 	/**
 	 * Карта "куда сохранять" для полей exportFields()/settingsExportForOneDelivery(), которые
@@ -865,9 +852,6 @@ class ExportFileds {
 			'export_stt_one_delivery.dimensions' => 'default-stt-dimensions-' . $carrierSlug,
 		);
 
-		if ( in_array( $carrierSlug, $this->carriersWithInsuranceItems(), true ) ) {
-			$sttFields['export_stt_one_delivery.combine_places_send_items'] = 'combine-places-send-items-' . $carrierSlug;
-		}
 
 		$map = array(
 			'sdek' => array(
@@ -980,17 +964,14 @@ class ExportFileds {
 		$groups      = array();
 		$controllers = array();
 
-		// Поля блока "Объединение грузовых мест" ("Название места", "Габариты по умолчанию",
-		// а у СДЭК/DPD ещё и "Отправлять состав заказа для страховки") имеют смысл только при
+		// Поля блока "Объединение грузовых мест" ("Название места", "Габариты по умолчанию")
+		// имеют смысл только при
 		// включённом чекбоксе объединения — без него скрываем всю группу целиком (и снимаем
 		// вложенные чекбоксы, см. eslApplyVisibilityRule() в assets/js/settings.js).
 		if ( in_array( $carrierSlug, $this->carriersWithOneDelivery(), true ) ) {
 			$mergeGroup = 'merge-in-one-fields-' . $carrierSlug;
 			foreach ( array( 'default-stt-name-', 'default-stt-dimensions-' ) as $prefix ) {
 				$groups[ $prefix . $carrierSlug ] = $mergeGroup;
-			}
-			if ( in_array( $carrierSlug, $this->carriersWithInsuranceItems(), true ) ) {
-				$groups[ 'combine-places-send-items-' . $carrierSlug ] = $mergeGroup;
 			}
 			$controllers[ 'merge-in-one-' . $carrierSlug ] = array(
 				array( 'values' => array( '1' ), 'target' => $mergeGroup ),
@@ -1126,6 +1107,10 @@ class ExportFileds {
 	}
 
 	private function renderTabFieldInput( $flatKey, $typeField, $value, $extraAttrs = '' ) {
+        if (\eshoplogistic\WCEshopLogistic\Helpers\PlaceDimensions::isSettingsKey($flatKey)) {
+            $extraAttrs .= ' pattern="' . esc_attr(\eshoplogistic\WCEshopLogistic\Helpers\PlaceDimensions::PATTERN) . '" title="' . esc_attr(\eshoplogistic\WCEshopLogistic\Helpers\PlaceDimensions::MESSAGE) . '"';
+        }
+
 		$name = esc_attr( $flatKey );
 
 		switch ( $typeField ) {

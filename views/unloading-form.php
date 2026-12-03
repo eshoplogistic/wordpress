@@ -586,15 +586,9 @@ foreach ( (array) $wc_esl_placesItems as $wc_esl_placeRow ) {
                             <div class="esl-merge-options" <?php echo $wc_esl_mergeApplied ? '' : 'hidden'; ?>>
                                 <div class="form-field">
                                     <label class="label" for="esl-merge-dimensions">Габариты итогового грузового места (Д*Ш*В)</label>
-                                    <input class="form-value" id="esl-merge-dimensions" name="order[combine_places][dimensions]" type="text" value="<?php echo esc_attr($wc_esl_mergeDimensions); ?>" placeholder="20*30*30" <?php disabled(!$wc_esl_mergeApplied); ?>>
+                                    <input class="form-value" id="esl-merge-dimensions" pattern="<?php echo esc_attr(\eshoplogistic\WCEshopLogistic\Helpers\PlaceDimensions::PATTERN); ?>" title="<?php echo esc_attr(\eshoplogistic\WCEshopLogistic\Helpers\PlaceDimensions::MESSAGE); ?>" name="order[combine_places][dimensions]" type="text" value="<?php echo esc_attr($wc_esl_mergeDimensions); ?>" placeholder="20*30*30" <?php disabled(!$wc_esl_mergeApplied); ?>>
                                     <p class="description">Габариты в сантиметрах, например: 20*30*30.</p>
                                 </div>
-                                <?php if (in_array($wc_esl_mergeCarrier, $wc_esl_mergeHelper->carriersWithInsuranceItems(), true)): ?>
-                                <div class="form-field checkbox-area">
-                                    <label class="label" for="esl-merge-send-items">Передавать состав заказа для страховки</label>
-                                    <input id="esl-merge-send-items" type="checkbox" name="combine_places_send_items" <?php checked(!empty($wc_esl_exportFormSettings['combine-places-send-items-' . $wc_esl_mergeCarrier])); ?> <?php disabled(!$wc_esl_mergeApplied); ?>>
-                                </div>
-                                <?php endif; ?>
                             </div>
                         </div>
                         <?php endif; ?>

@@ -476,7 +476,13 @@ class UnloadingOrder implements ModuleInterface
     public function params_delivery_init($data)
     {
         $data = json_decode(stripslashes($data), true);
-        $defaultParamsCreate = $this->defaultFieldApiCreate($data);
+        try {
+            $defaultParamsCreate = $this->defaultFieldApiCreate($data);
+        } catch (\InvalidArgumentException $e) {
+            return new \eshoplogistic\WCEshopLogistic\Http\Response\ErrorResponse([
+                'errors' => ['dimensions' => $e->getMessage()],
+            ]);
+        }
 
         $eshopLogisticApi = new EshopLogisticApi(new WpHttpClient());
         $result = $eshopLogisticApi->apiExportCreate($defaultParamsCreate);
@@ -1065,57 +1071,23 @@ class UnloadingOrder implements ModuleInterface
             }
         }
 
-        // Объединяем только при сборке запроса: в форме всегда остаются исходные товары.
+        // Как в МС: состав places сохраняем, объединение выполняет API.
         if (in_array($deliveryId, $exportFieldsHelper->carriersWithOneDelivery(), true)) {
             $merge = isset($data['merge_places_present']) ? (array) ($data['order']['combine_places'] ?? array()) : null;
             $applyMerge = $merge !== null ? !empty($merge['apply']) : !empty($exportFormSettings['merge-in-one-' . $deliveryId]);
-            $sendItems = in_array($deliveryId, $exportFieldsHelper->carriersWithInsuranceItems(), true)
-                && ($merge !== null ? !empty($data['combine_places_send_items']) : !empty($exportFormSettings['combine-places-send-items-' . $deliveryId]));
-            if (in_array($deliveryId, $exportFieldsHelper->carriersWithApiCombinePlaces(), true)) {
-                // Как в МС: исходные places не меняем, объединение выполняет API.
-                if ($applyMerge) {
-                    $defaultFields['order']['combine_places'] = array(
-                        'apply' => $merge !== null ? $merge['apply'] : 1,
-                        'dimensions' => $merge !== null
-                            ? (string) ($merge['dimensions'] ?? '')
-                            : $exportFieldsHelper->combinedPlaceDimensions($deliveryId, $exportFormSettings),
-                    );
-                } else {
-                    unset($defaultFields['order']['combine_places']);
+            if ($applyMerge) {
+                if ($merge !== null) {
+                    \eshoplogistic\WCEshopLogistic\Helpers\PlaceDimensions::validate($merge['dimensions'] ?? '');
                 }
+                $defaultFields['order']['combine_places'] = array(
+                    'apply' => $merge !== null ? $merge['apply'] : 1,
+                    'dimensions' => $merge !== null
+                        ? (string) ($merge['dimensions'] ?? '')
+                        : $exportFieldsHelper->combinedPlaceDimensions($deliveryId, $exportFormSettings),
+                );
+                \eshoplogistic\WCEshopLogistic\Helpers\PlaceDimensions::validate($defaultFields['order']['combine_places']['dimensions']);
             } else {
-                if ($applyMerge && !empty($defaultFields['places'])) {
-                    $weight = 0;
-                    $price = 0;
-                    $dimensions = array(0, 0, 0);
-                    foreach ($defaultFields['places'] as $place) {
-                        $weight += (float) $place['weight'] * (float) $place['count'];
-                        $price += (float) $place['price'] * (float) $place['count'];
-                        foreach (explode('*', $place['dimensions']) as $axis => $value) {
-                            $dimensions[$axis] = max($dimensions[$axis], (float) $value);
-                        }
-                    }
-                    $combinedDimensions = $merge !== null
-                        ? trim((string) ($merge['dimensions'] ?? ''))
-                        : $exportFieldsHelper->combinedPlaceDimensions($deliveryId, $exportFormSettings, $dimensions);
-                    if ($combinedDimensions !== '') {
-                        $dimensions = explode('*', $combinedDimensions);
-                    }
-                    if ($sendItems) {
-                        $defaultFields['order']['combine_places'] = array('apply' => true, 'weight' => $weight, 'dimensions' => implode('*', $dimensions));
-                    } else {
-                        $place = $defaultFields['places'][0];
-                        $place['name'] = $exportFormSettings['default-stt-name-' . $deliveryId] ?? 'Товар';
-                        $place['count'] = 1;
-                        $place['price'] = $price;
-                        $place['weight'] = $weight;
-                        $place['dimensions'] = implode('*', $dimensions);
-                        $defaultFields['places'] = array($place);
-                        unset($defaultFields['order']['combine_places']);
-                    }
-                } elseif ($merge !== null) {
-                    unset($defaultFields['order']['combine_places']);
-                }
+                unset($defaultFields['order']['combine_places']);
             }
         }
 

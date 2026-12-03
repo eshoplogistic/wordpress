@@ -265,6 +265,16 @@ class OptionsController extends Controller
 	public function saveExportForm($key) {
 		if(empty($key)) return $this->json(['status' => 'error', 'msg' => __('Название пустое', 'eshoplogisticru')]);
 
+        try {
+            foreach ($key as $name => $value) {
+                if (\eshoplogistic\WCEshopLogistic\Helpers\PlaceDimensions::isSettingsKey($name)) {
+                    \eshoplogistic\WCEshopLogistic\Helpers\PlaceDimensions::validate($value);
+                }
+            }
+        } catch (\InvalidArgumentException $e) {
+            return $this->json(['status' => 'error', 'msg' => $e->getMessage()]);
+        }
+
 		$this->options->save([
 			'wc_esl_shipping' => [
 				'export_form' => $key

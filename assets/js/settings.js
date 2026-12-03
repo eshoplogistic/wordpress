@@ -243,8 +243,7 @@ function eslApplyVisibilityRule(target, values, match) {
 		wrapper.style.display = match ? '' : 'none';
 
 		// Скрытый чекбокс не должен молча оставаться "включённым" в сохранённых настройках —
-		// снимаем галку вместе со скрытием (например "Отправлять состав заказа для страховки"
-		// без включённого "Объединения грузовых мест").
+		// снимаем галку вместе со скрытием.
 		if (!match) {
 			wrapper.querySelectorAll('input[type="checkbox"]').forEach(function (checkbox) {
 				checkbox.checked = false;
@@ -425,6 +424,8 @@ function eslRun() {
 				});
 			}
 			if(this.exportForm){
+                // Проверяем после загрузки полей и открываем вкладку с ошибкой.
+                this.exportForm.noValidate = true;
 				this.exportForm.addEventListener('submit', this.submitExportForm.bind({
 					_self: this
 				}));
@@ -978,6 +979,23 @@ function eslRun() {
 			// служб, а не только той вкладки, которую мерчант успел открыть — иначе
 			// настройки ещё не открытых вкладок будут потеряны при сохранении.
 			_self.ensureAllCarrierExtraFieldsLoaded().then(function () {
+                if (!form.checkValidity()) {
+                    PreloaderEsl.hide(_self.exportPreloaderTarget);
+                    const invalid = Array.from(form.elements).find(input => !input.validity.valid);
+                    const pane = invalid && invalid.closest('.tab-pane');
+                    if (pane) {
+                        const tab = document.querySelector('[href="#' + pane.id + '"]');
+                        if (tab) tab.click();
+                        pane.classList.add('show');
+                    }
+                    if (invalid) {
+                        const wrapper = invalid.closest('[data-esl-key]');
+                        if (wrapper) wrapper.style.display = '';
+                        invalid.title = invalid.title || 'Проверьте значение поля.';
+                    }
+                    form.reportValidity();
+                    return;
+                }
 				let result = [];
 				let data = new FormData(form);
 				for (let [key, value] of data) {
