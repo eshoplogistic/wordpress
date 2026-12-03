@@ -41,9 +41,13 @@ class Table extends WP_List_Table {
 			'name'   => __( 'Наименование', 'eshoplogisticru' ),
 			'quantity'  => __( 'Кол-во', 'eshoplogisticru' ),
 			'price'  => __( 'Цена, р', 'eshoplogisticru' ),
+			/* translators: %s: Weight unit (e.g. kg). */
 			'weight' => sprintf( __( 'Вес, %s', 'eshoplogisticru' ), $weightUnit ),
+			/* translators: %s: Dimension unit (e.g. cm). */
 			'width'  => sprintf( __( 'Ширина, %s', 'eshoplogisticru' ), $dimensionUnit ),
+			/* translators: %s: Dimension unit (e.g. cm). */
 			'length' => sprintf( __( 'Длина, %s', 'eshoplogisticru' ), $dimensionUnit ),
+			/* translators: %s: Dimension unit (e.g. cm). */
 			'height' => sprintf( __( 'Высота, %s', 'eshoplogisticru' ), $dimensionUnit ),
 			'delete' => __( 'Удалить', 'eshoplogisticru' ),
 		);

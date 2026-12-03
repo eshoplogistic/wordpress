@@ -482,12 +482,12 @@ foreach ( (array) $wc_esl_placesItems as $wc_esl_placeRow ) {
 						<?php
                         // Ограничения как в МС; вес оставляем в единицах магазина.
                         $wc_esl_placeInputAttrs = array(
-                            'quantity' => 'type="number" min="1" step="1"',
-                            'price' => 'type="number" min="0" step="0.01"',
-                            'weight' => 'type="number" min="0" step="any"',
-                            'width' => 'type="number" min="0" step="any"',
-                            'length' => 'type="number" min="0" step="any"',
-                            'height' => 'type="number" min="0" step="any"',
+                            'quantity' => array( 'min' => '1', 'step' => '1' ),
+                            'price' => array( 'min' => '0', 'step' => '0.01' ),
+                            'weight' => array( 'min' => '0', 'step' => 'any' ),
+                            'width' => array( 'min' => '0', 'step' => 'any' ),
+                            'length' => array( 'min' => '0', 'step' => 'any' ),
+                            'height' => array( 'min' => '0', 'step' => 'any' ),
                         );
 						$wc_esl_placesDefaults = array(
 							'product_id' => '',
@@ -539,7 +539,12 @@ foreach ( (array) $wc_esl_placesItems as $wc_esl_placeRow ) {
 															}
 															?>
                                                             <td class="column-<?php echo esc_attr( $wc_esl_colKey ); ?>">
-                                                                <input <?php echo $wc_esl_placeInputAttrs[$wc_esl_colKey] ?? 'type="text"'; ?> data-field="<?php echo esc_attr( $wc_esl_colKey ); ?>"
+                                                                <input type="<?php echo esc_attr( isset( $wc_esl_placeInputAttrs[ $wc_esl_colKey ] ) ? 'number' : 'text' ); ?>"
+                                                           <?php if ( isset( $wc_esl_placeInputAttrs[ $wc_esl_colKey ] ) ): ?>
+                                                               min="<?php echo esc_attr( $wc_esl_placeInputAttrs[ $wc_esl_colKey ]['min'] ); ?>"
+                                                               step="<?php echo esc_attr( $wc_esl_placeInputAttrs[ $wc_esl_colKey ]['step'] ); ?>"
+                                                           <?php endif; ?>
+                                                           data-field="<?php echo esc_attr( $wc_esl_colKey ); ?>"
                                                                        name="products[<?php echo esc_attr( $wc_esl_rowIndex ); ?>][<?php echo esc_attr( $wc_esl_colKey ); ?>]"
                                                                        value="<?php echo esc_attr( stripslashes( (string) $wc_esl_cellValue ) ); ?>">
                                                             </td>
@@ -561,7 +566,12 @@ foreach ( (array) $wc_esl_placesItems as $wc_esl_placeRow ) {
                                                 <td class="column-number"><span class="esl-place-number"></span></td>
 											<?php else: ?>
                                                 <td class="column-<?php echo esc_attr( $wc_esl_colKey ); ?>">
-                                                    <input <?php echo $wc_esl_placeInputAttrs[$wc_esl_colKey] ?? 'type="text"'; ?> data-field="<?php echo esc_attr( $wc_esl_colKey ); ?>"
+                                                    <input type="<?php echo esc_attr( isset( $wc_esl_placeInputAttrs[ $wc_esl_colKey ] ) ? 'number' : 'text' ); ?>"
+                                                           <?php if ( isset( $wc_esl_placeInputAttrs[ $wc_esl_colKey ] ) ): ?>
+                                                               min="<?php echo esc_attr( $wc_esl_placeInputAttrs[ $wc_esl_colKey ]['min'] ); ?>"
+                                                               step="<?php echo esc_attr( $wc_esl_placeInputAttrs[ $wc_esl_colKey ]['step'] ); ?>"
+                                                           <?php endif; ?>
+                                                           data-field="<?php echo esc_attr( $wc_esl_colKey ); ?>"
                                                            value="<?php echo esc_attr( isset( $wc_esl_placesDefaults[ $wc_esl_colKey ] ) ? $wc_esl_placesDefaults[ $wc_esl_colKey ] : '' ); ?>">
                                                 </td>
 											<?php endif; ?>
