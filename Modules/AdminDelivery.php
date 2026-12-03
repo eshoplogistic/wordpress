@@ -220,11 +220,11 @@ class AdminDelivery implements ModuleInterface
                 ];
             }
             $time = trim(($chosen['time']['value'] ?? '') . ' ' . ($chosen['time']['unit'] ?? ''));
-            $title = (($selection['name'] ?? '') ?: $service) . ($mode === 'terminal' ? ' — пункт выдачи заказа' : ' — курьер');
+            $title = (($selection['name'] ?? '') ?: $service) . ($mode === 'terminal' ? ' - пункт выдачи заказа' : ' - курьер');
             $methodId = WC_ESL_PREFIX . ($this->options('frame_enable') ? 'frame_mixed' : $service . '_' . $mode);
             if ($item->get_method_id() !== $methodId) $item->set_instance_id(0);
-            if ($time !== '') $title .= '. Срок доставки — ' . $time;
-            if (!$this->options('plugin_enable_price_shipping')) $title .= ' — ' . $chosen['price']['value'] . ' ' . $order->get_currency();
+            if ($time !== '') $title .= '. Срок доставки - ' . $time;
+            if (!$this->options('plugin_enable_price_shipping')) $title .= ' - ' . $chosen['price']['value'] . ' ' . $order->get_currency();
             $item->set_method_id($methodId);
             $item->set_method_title($title);
             $item->set_total($cost);

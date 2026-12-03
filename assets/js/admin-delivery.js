@@ -119,7 +119,7 @@
                 const data = value?.service?.responseData?.[value.typeDelivery];
                 if (!city || !data || data.price?.value === undefined) return;
                 selected = {service: value.service.code, name: value.service.name, mode: value.typeDelivery, price: data.price.value, tariff: String(data.tariff?.code ?? ''), terminal: value.terminal || {}, fias: city.fias, city: city.name, region: city.region || '', postcode: city.postal_code || '', country: context.country || 'RU', from: sender.value};
-                dialog.querySelector('[data-selection]').textContent = `${selected.name}: ${selected.price} — ${selected.mode === 'terminal' ? (selected.terminal.address || 'выберите ПВЗ') : 'курьер'}. Стоимость будет применена к заказу с учётом настройки включения доставки в итог.`;
+                dialog.querySelector('[data-selection]').textContent = `${selected.name}: ${selected.price} - ${selected.mode === 'terminal' ? (selected.terminal.address || 'выберите ПВЗ') : 'курьер'}. Стоимость будет применена к заказу с учётом настройки включения доставки в итог.`;
                 dialog.querySelector('[data-apply]').disabled = selected.mode === 'terminal' && !selected.terminal.code;
             });
             widget.addEventListener('eShopLogisticWidgetCart:onAcceptAddress', event => {
