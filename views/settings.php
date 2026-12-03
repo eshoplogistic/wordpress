@@ -1141,6 +1141,7 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
 								'label' => 'Деловые линии', 'take_payment' => false,
 								'fields' => array(
 									array( 'name' => 'sender-terminal-delline', 'label' => 'Код терминала отгрузки', 'help' => $terminalHelp, 'type' => 'terminal' ),
+									array( 'name' => 'sender-freight-type', 'label' => 'Характер груза', 'type' => 'freight' ),
 									array( 'name' => 'sender-counter-delline', 'label' => 'Отправитель (ID контрагента)', 'help' => 'Значение ID контрагента из адресной книги в личном кабинете на сайте ДЛ. Игнорируется при отсутствии полного доступа к контрагентам; иначе - обязателен. Значение можно получить в адресной строке браузера при переходе к нужному контрагенту.' ),
 									array( 'name' => 'sender-time-from-delline', 'label' => 'Время забора груза c', 'type' => 'time' ),
 									array( 'name' => 'sender-time-to-delline', 'label' => 'Время забора груза до', 'type' => 'time' ),
@@ -1310,20 +1311,23 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                                         <div class="input-group input-group-inline">
                                                             <input
                                                                     type="text"
-                                                                    class="form-control"
+                                                                    class="form-control esl-freight-title"
+                                                                    readonly
                                                                     form="eslExportForm"
                                                                     placeholder="<?php echo esc_attr($carrierField['placeholder'] ?? $carrierField['label']); ?>"
-                                                                    name="<?php echo esc_attr($carrierField['name']); ?>"
-                                                                    value="<?php echo esc_attr($carrierFieldValue) ?>"
+                                                                    name="<?php echo esc_attr($carrierField['name'] . '_fake'); ?>"
+                                                                    value="<?php echo esc_attr($export_form[$carrierField['name'] . '_fake'] ?? $carrierFieldValue) ?>"
                                                                     <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from esc_attr()-escaped pieces above ?>
                                                                     <?php echo $carrierControllerAttrs; ?>
                                                             />
+                                                            <input type="hidden" form="eslExportForm" name="<?php echo esc_attr($carrierField['name']); ?>" value="<?php echo esc_attr($carrierFieldValue); ?>" />
                                                             <div class="input-group-append">
                                                                 <button type="button" class="btn btn-primary esl-search-freight"
                                                                         data-service="<?php echo esc_attr($carrierSlug); ?>"
                                                                         data-target="<?php echo esc_attr($carrierField['name']); ?>">
 																	<?php esc_html_e( 'Поиск', 'eshoplogisticru' ) ?>
                                                                 </button>
+                                                                <button type="button" class="btn btn-secondary esl-clear-freight" data-target="<?php echo esc_attr($carrierField['name']); ?>"><?php esc_html_e( 'Очистить', 'eshoplogisticru' ); ?></button>
                                                             </div>
                                                         </div>
 														<?php elseif ( $carrierFieldType === 'select' ): ?>

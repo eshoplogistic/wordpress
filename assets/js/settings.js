@@ -66,6 +66,7 @@ window.addEventListener('load', function(event) {
 	let terminalRequestId = 0;
 	let modalFreightSearch = document.getElementById("modal-esl-freight-search")
 	let contentFreightSearch = document.getElementById("content-freight-search_ajax")
+	let freightRequestId = 0;
 
 	document.querySelectorAll(".modal-esl-frame .close_modal_window").forEach(function (span) {
 		span.onclick = function () {
@@ -135,8 +136,11 @@ window.addEventListener('load', function(event) {
 			let service = event.target.getAttribute('data-service');
 			let target = event.target.getAttribute('data-target');
 
+			++freightRequestId;
 			modalFreightSearch.dataset.service = service;
 			modalFreightSearch.dataset.target = target;
+			contentFreightSearch.removeAttribute('aria-busy');
+			document.getElementById('buttonModalFreightSearch').disabled = false;
 			contentFreightSearch.innerHTML = '';
 			document.getElementById('freightTypeSearch').value = '';
 			modalFreightSearch.style.display = "block"
@@ -226,7 +230,23 @@ window.addEventListener('load', function(event) {
 		});
 	}
 
+	document.querySelectorAll('.esl-clear-freight').forEach(function (button) {
+		button.addEventListener('click', function () {
+			[button.dataset.target, button.dataset.target + '_fake'].forEach(function (name) {
+				let input = document.getElementsByName(name)[0];
+				if (input) input.value = '';
+			});
+		});
+	});
+
 	function runFreightSearch() {
+		if (contentFreightSearch.getAttribute('aria-busy') === 'true') return;
+		const requestId = ++freightRequestId;
+		const target = modalFreightSearch.dataset.target;
+		contentFreightSearch.replaceChildren();
+		contentFreightSearch.setAttribute('aria-busy', 'true');
+		document.getElementById('buttonModalFreightSearch').disabled = true;
+		PreloaderEsl.show('#content-freight-search_ajax');
 		let data = {};
 		data.action = 'wc_esl_shipping_search_freight';
 		data.service = modalFreightSearch.dataset.service;
@@ -234,7 +254,14 @@ window.addEventListener('load', function(event) {
 		data.nonce = wc_esl_shipping_global.nonce;
 
 		HttpClientEsl.post(data, function (result) {
-			if (result.success !== true) return;
+			if (requestId !== freightRequestId) return;
+			PreloaderEsl.hide('#content-freight-search_ajax');
+			contentFreightSearch.removeAttribute('aria-busy');
+			document.getElementById('buttonModalFreightSearch').disabled = false;
+			if (!result || result.success !== true) {
+				contentFreightSearch.textContent = 'Не удалось найти характер груза. Повторите попытку.';
+				return;
+			}
 
 			contentFreightSearch.innerHTML = result.data;
 
@@ -243,11 +270,15 @@ window.addEventListener('load', function(event) {
 				els_freight_items[i].addEventListener('click', function (e) {
 					let element = e.target.closest('[data-code]');
 					let title = element ? element.dataset.title : null;
-					if (!title) return;
+					if (!element || element.dataset.code === undefined) return;
 
-					let targetElem = document.getElementsByName(modalFreightSearch.dataset.target);
+					let targetElem = document.getElementsByName(target);
 					if (targetElem && targetElem[0]) {
-						targetElem[0].value = title;
+						targetElem[0].value = element.dataset.code;
+					}
+					let titleElem = document.getElementsByName(target + '_fake')[0];
+					if (titleElem) {
+						titleElem.value = title || element.dataset.code;
 					}
 
 					modalFreightSearch.style.display = "none"

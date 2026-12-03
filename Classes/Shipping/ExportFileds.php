@@ -414,6 +414,7 @@ class ExportFileds {
 					'type||select||ОПФ получателя (для юр.лиц)' => $this->selectOptions( $opfDelline, $exportFormSettings['receiver-type-delline'] ?? '' ),
 				),
 				'order'    => array(
+					'freight_type||dnone' => ($exportFormSettings['sender-freight-type']) ?? '',
 					'accept||select||Принятие заказа в работу' => $this->selectOptions( array(
 						0 => 'Нет',
 						1 => 'Да',
