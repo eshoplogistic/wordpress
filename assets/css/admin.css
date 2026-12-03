@@ -1,6 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,200;0,300;0,400;0,600;0,700;0,800;0,900;1,200;1,300;1,400;1,600;1,700;1,900&display=swap');
-
-:root {
+.wc-esl-settings, .modal-esl-frame, .modal__esl, .esl-notifications, .esl-preloader {
     /* Same accent used in the order-export modal (assets/css/unloading.css) — kept in sync
        on purpose so the settings page and the order modal read as one product. */
     --esl-accent: #2271b1;
@@ -14,7 +12,7 @@
 }
 
 .wc-esl-settings {
-    font-family: 'Nunito', sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     font-size: 0.9rem;
     font-weight: 400;
     line-height: 1.6;
@@ -556,7 +554,7 @@
     justify-content: space-between;
 }
 
-.help-tip{
+.wc-esl-settings .help-tip{
     display: inline-block;
     position: relative;
     vertical-align: middle;
@@ -572,35 +570,37 @@
     transition: background-color .15s ease;
 }
 
-.help-tip:hover {
+.wc-esl-settings .help-tip:hover {
     background-color: var(--esl-accent);
+    /* Raise the whole stacking context above help icons in later rows. */
+    z-index: 10;
 }
 
-.help-tip:before{
+.wc-esl-settings .help-tip:before{
     content:'?';
     font-weight: bold;
     color: var(--esl-accent);
     transition: color .15s ease;
 }
 
-.help-tip:hover:before {
+.wc-esl-settings .help-tip:hover:before {
     color: #fff;
 }
 
-.custom-control {
+.wc-esl-settings .custom-control {
     z-index: unset !important;
 }
 
-.help-tip:hover p{
+.wc-esl-settings .help-tip:hover p{
     display:block;
     transform-origin: 100% 0%;
 
-    -webkit-animation: fadeIn 0.3s ease-in-out;
-    animation: fadeIn 0.3s ease-in-out;
+    -webkit-animation: wc-esl-help-fade-in 0.3s ease-in-out;
+    animation: wc-esl-help-fade-in 0.3s ease-in-out;
 
 }
 
-.help-tip p{
+.wc-esl-settings .help-tip p{
     display: none;
     text-align: left;
     background-color: rgba(29, 35, 39, 0.96);
@@ -616,7 +616,7 @@
     z-index: 999;
 }
 
-.help-tip p:before{
+.wc-esl-settings .help-tip p:before{
     position: absolute;
     /*content: '';*/
     width:0;
@@ -627,7 +627,7 @@
     top:-12px;
 }
 
-.help-tip p:after{
+.wc-esl-settings .help-tip p:after{
     width:100%;
     height:40px;
     content:'';
@@ -636,7 +636,7 @@
     left:0;
 }
 
-@-webkit-keyframes fadeIn {
+@-webkit-keyframes wc-esl-help-fade-in {
     0% {
         opacity:0;
         transform: scale(0.6);
@@ -648,7 +648,7 @@
     }
 }
 
-@keyframes fadeIn {
+@keyframes wc-esl-help-fade-in {
     0% { opacity:0; }
     100% { opacity:100%; }
 }
@@ -744,7 +744,7 @@
     margin-top: 30px;
 }
 
-.sortable-delete{
+.wc-esl-settings .sortable-delete{
     position: absolute;
     top: 50%;
     right: 5px;
@@ -764,7 +764,7 @@
     transition: background-color .15s ease;
 }
 
-.sortable-delete:hover {
+.wc-esl-settings .sortable-delete:hover {
     background-color: rgba(214, 54, 56, .14);
 }
 

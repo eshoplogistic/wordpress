@@ -659,11 +659,11 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                                 $eslLodaerImg = wp_get_attachment_image_url($eslLoader, 'full');
 											}
 											?>
-                                            <div class="input-group">
+                                            <div class="input-group esl-loader-image">
                                                 <label for="esl-extra-upload" class="col-sm-4 col-form-label">
 		                                            <?php esc_html_e( 'Изображение для загрузки', 'eshoplogisticru' ) ?>
                                                 </label>
-                                                <img src="<?php echo esc_url( $eslLodaerImg )?>" width="150"/>
+                                                <img src="<?php echo esc_url( $eslLodaerImg )?>" width="96" alt="Предпросмотр изображения загрузки"/>
                                                 <div class="ml-1">
                                                     <input type="hidden" id="esl-extra-eslLoader" name="eslLoader" value="<?php echo esc_attr($eslLoader)?>"/>
                                                     <button type="button" id="esl-extra-upload" class="upload_image_button button">Загрузить
@@ -1224,13 +1224,15 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                             </div>
 
                             <div class="card-body" id="eslCarrierTabsWrap">
-                                <ul class="nav nav-tabs" role="tablist">
+                                <ul class="nav nav-tabs" role="tablist" aria-label="Транспортная компания" aria-orientation="vertical">
 									<?php foreach ( $carrierTabs as $carrierSlug => $carrierData ): ?>
                                         <li class="nav-item">
                                             <a class="nav-link<?php echo esc_attr($carrierSlug === 'sdek' ? ' active' : ''); ?>"
                                                id="esl-carrier-tab-<?php echo esc_attr($carrierSlug); ?>-btn"
                                                data-toggle="tab"
                                                href="#esl-carrier-tab-<?php echo esc_attr($carrierSlug); ?>"
+                                               aria-controls="esl-carrier-tab-<?php echo esc_attr($carrierSlug); ?>"
+                                               aria-selected="<?php echo $carrierSlug === 'sdek' ? 'true' : 'false'; ?>"
                                                role="tab">
 												<?php echo esc_html($carrierData['label']); ?>
                                             </a>
@@ -1241,7 +1243,8 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                 <div class="tab-content pt-3">
 									<?php foreach ( $carrierTabs as $carrierSlug => $carrierData ): ?>
                                         <div class="tab-pane fade<?php echo esc_attr($carrierSlug === 'sdek' ? ' show active' : ''); ?>"
-                                             id="esl-carrier-tab-<?php echo esc_attr($carrierSlug); ?>" role="tabpanel">
+                                             id="esl-carrier-tab-<?php echo esc_attr($carrierSlug); ?>" role="tabpanel" aria-labelledby="esl-carrier-tab-<?php echo esc_attr($carrierSlug); ?>-btn">
+                                            <h3 class="esl-carrier-heading"><?php echo esc_html($carrierData['label']); ?></h3>
 
 											<?php if ( ! in_array( $carrierSlug, array( 'halva', 'fivepost' ), true ) ): $carrierPickUp = (string) ( $export_form[ 'default-pick-up-' . $carrierSlug ] ?? '' ); ?>
                                                 <div class="form-group row align-items-center mb-3">

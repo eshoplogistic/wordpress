@@ -51,6 +51,7 @@ let PushEsl = {
         let item = document.createElement('div');
         item.setAttribute('id', `esl_notification${id}`);
         item.classList.add('esl-notifications__item', `esl-notifications__item-${type}`);
+        item.setAttribute('role', type === 'error' ? 'alert' : 'status');
 
         let msg_el = document.createElement('p');
         msg_el.classList.add('esl-notifications__msg');
@@ -74,8 +75,11 @@ let PushEsl = {
 
         let icon_el = document.createElement('i');
         icon_el.classList.add('esl-notifications__icon', 'fa', icon_class);
+        icon_el.textContent = type === 'success' ? '✓' : type === 'error' ? '×' : '!';
+        icon_el.setAttribute('aria-hidden', 'true');
 
-        let close_el = document.createElement('span');
+        let close_el = document.createElement('button');
+        close_el.type = 'button';
         close_el.classList.add('esl-notifications__close');
         close_el.innerHTML = '&times;';
         close_el.setAttribute('aria-label', 'Закрыть');

@@ -303,7 +303,7 @@ function eslRun() {
 		eslPayTypeForm: document.getElementById('eslPayTypeForm'),
 		generalOptionsWrapperSelector: '.wc-esl-settings-general-options .card-body',
 		widgetWrapperSelector: '.wc-esl-settings-widget .card-body',
-		addWrapperSelector: '.wc-esl-settings-others .card-body',
+		addWrapperSelector: '#eslAddForm',
 		exportWrapperSelector: '.wc-esl-settings-export .card-body',
 		carrierTabsWrapperSelector: '#eslCarrierTabsWrap',
 		statusWrapperSelector: '#eslStatusFormWrap',
@@ -915,6 +915,7 @@ function eslRun() {
 
 			let _self = this._self;
 			let form = _self.addForm;
+			if (form.getAttribute('aria-busy') === 'true') return;
 			let result = [];
 			form.querySelectorAll('.checkbox').forEach( element => {
 				element.value = element.checked
@@ -925,6 +926,8 @@ function eslRun() {
 				result.push({name:key, value:value});
 			}
 
+			form.setAttribute('aria-busy', 'true');
+			form.querySelectorAll('button[type="submit"]').forEach(button => { button.disabled = true; });
 			PreloaderEsl.show(_self.addWrapperSelector);
 
 			_self.changeAddForm(result);
@@ -944,8 +947,14 @@ function eslRun() {
 
 		callbackChangeAddForm: function (response) {
 			let _self = this._self;
-			PushEsl.addItem(response.status, response.msg);
 			PreloaderEsl.hide(_self.addWrapperSelector);
+			_self.addForm.removeAttribute('aria-busy');
+			_self.addForm.querySelectorAll('button[type="submit"]').forEach(button => { button.disabled = false; });
+			if (!response) {
+				PushEsl.error('Не удалось сохранить дополнительные настройки. Повторите попытку.');
+				return;
+			}
+			PushEsl.addItem(response.status, response.msg);
 		},
 
 		submitExportForm: function (event) {

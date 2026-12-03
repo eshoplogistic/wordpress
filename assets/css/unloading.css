@@ -1,4 +1,4 @@
-:root {
+.modal-esl, .modal-esl-frame, .modal__esl, #woocommerce-order-esl-unloading, .esl-notifications, .esl-preloader {
     --esl-accent: #2271b1;
     --esl-accent-dark: #135e96;
     --esl-accent-soft: rgba(34, 113, 177, .08);

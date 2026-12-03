@@ -1,0 +1,495 @@
+/* Shared admin surface. Keep rules inside ESL components, including WooCommerce dialogs. */
+:is(.wc-esl-settings, .modal-esl, .wc-esl-admin-dialog, #woocommerce-order-esl-unloading, #wc-esl-admin-delivery, tr:has([id^="woocommerce_wc_esl_"])) {
+    --esl-accent: #3858cf;
+    --esl-accent-dark: #2842aa;
+    --esl-accent-soft: #eef2ff;
+    --esl-accent-soft-strong: #dfe6ff;
+    --esl-border: #d8dfeb;
+    --esl-border-soft: #e8edf4;
+    --esl-bg: #fff;
+    --esl-bg-soft: #f6f8fc;
+    --esl-text: #202c42;
+    --esl-text-muted: #617087;
+    --esl-radius: 16px;
+    --esl-radius-sm: 8px;
+    color: var(--esl-text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    accent-color: var(--esl-accent);
+}
+
+.wc-esl-settings { padding: 24px 20px 40px 0; }
+#wcEslSettings .wc-esl-top-tab-content { max-width: none; }
+/* Wider cards do not imply wider controls. */
+#wcEslSettings .card-body > .form-group.row { max-width: 1080px; }
+#wcEslSettings #eslExportFormWrap > .form-group.row { max-width: none; }
+#wcEslSettings #eslCarrierTabsWrap > .form-group.row {
+    grid-column: 2;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 20px 0 0;
+    border-top: 1px solid var(--esl-border-soft);
+    border-bottom: 0;
+}
+#wcEslSettings #eslCarrierTabsWrap > .form-group.row > .col-sm-12 { padding: 0; }
+#wcEslSettings #eslCarrierTabsWrap .tab-pane .form-group.row {
+    display: grid;
+    grid-template-columns: minmax(240px, 360px) minmax(0, 420px);
+    gap: 16px 24px;
+    margin-left: 0;
+    margin-right: 0;
+}
+#wcEslSettings #eslCarrierTabsWrap .tab-pane .form-group.row > .col-sm-5 {
+    width: 100%;
+    max-width: none;
+    padding-left: 0;
+    padding-right: 0;
+}
+#wcEslSettings #eslCarrierTabsWrap .wc-esl-add__button { padding: 10px 16px; border: 0; }
+#wcEslSettings #eslCarrierTabsWrap .form-group.row .col-sm-5 > :is(input:not([type="checkbox"]), select, textarea, .input-group) {
+    width: 100%;
+    max-width: 420px;
+    margin: 0;
+}
+#wcEslSettings #eslCarrierTabsWrap .input-group.input-group-inline > input.form-control {
+    width: 1%;
+    max-width: none;
+    flex: 1 1 auto;
+}
+#wcEslSettings #eslCarrierTabsWrap .col-form-label .help-tip { vertical-align: middle; }
+
+@media (min-width: 1600px) {
+    #wcEslSettings #eslExportForm,
+    #wcEslSettings #eslAddForm .card-body {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 420px));
+        column-gap: 40px;
+        row-gap: 20px;
+        align-items: start;
+    }
+    #wcEslSettings #eslExportForm > :is(p, hr, button) { grid-column: 1 / -1; justify-self: start; }
+    #wcEslSettings #eslExportForm > hr { width: 100%; margin: 0; }
+    #wcEslSettings #eslExportForm > .input-group,
+    #wcEslSettings #eslAddForm .card-body > .input-group {
+        display: grid;
+        grid-template-columns: minmax(0, 420px);
+        gap: 8px;
+        margin: 0;
+    }
+    #wcEslSettings #eslExportForm > .input-group > *,
+    #wcEslSettings #eslAddForm .card-body > .input-group > * {
+        grid-column: 1;
+        max-width: 100%;
+        width: 100%;
+        margin-left: 0;
+    }
+    #wcEslSettings #eslAddForm .card-body > .input-group > input[type="checkbox"] { width: 20px; }
+    #wcEslSettings #eslCarrierTabsWrap .tab-pane.active {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 420px));
+        gap: 24px 40px;
+        align-items: start;
+    }
+    #wcEslSettings #eslCarrierTabsWrap .tab-pane > :is(.esl-carrier-heading, .esl-carrier-extra-fields, .wc-esl-add__button) {
+        grid-column: 1 / -1;
+    }
+    #wcEslSettings #eslCarrierTabsWrap .tab-pane > .wc-esl-add__button { justify-self: start; }
+    #wcEslSettings #eslCarrierTabsWrap .esl-carrier-extra-fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 420px));
+        gap: 24px 40px;
+        align-items: start;
+    }
+    #wcEslSettings #eslCarrierTabsWrap .esl-carrier-extra-fields > :is(h3, h4, hr) {
+        grid-column: 1 / -1;
+        margin: 8px 0 0;
+        padding-top: 20px;
+        border-top: 1px solid var(--esl-border-soft);
+        font-size: 16px;
+        font-weight: 600;
+    }
+    #wcEslSettings #eslCarrierTabsWrap .tab-pane .form-group.row > .col-form-label,
+    #wcEslSettings #eslExportForm > .input-group > .col-form-label,
+    #wcEslSettings #eslAddForm .card-body > .input-group > .col-form-label {
+        min-height: 44px;
+        padding-top: 0;
+        padding-bottom: 0;
+        display: block;
+        line-height: 22px;
+    }
+
+    #wcEslSettings #eslCarrierTabsWrap .tab-pane .form-group.row {
+        grid-template-columns: minmax(0, 420px);
+        gap: 8px;
+        margin-bottom: 0 !important;
+    }
+}
+@media (max-width: 1000px) {
+    #wcEslSettings #eslCarrierTabsWrap .tab-pane .form-group.row { grid-template-columns: minmax(0, 420px); gap: 8px; }
+}
+@media (max-width: 782px) {
+    #wcEslSettings #eslCarrierTabsWrap > .form-group.row { grid-column: 1; }
+}
+.wc-esl-settings__header {
+    background: linear-gradient(115deg, #fff 45%, #eef2ff);
+    border: 1px solid #e1e7f2;
+    border-radius: 16px;
+    padding: 28px 16px;
+}
+.wc-esl-settings .wc-esl-settings__title { font-size: 25px; letter-spacing: -.6px; font-weight: 700; }
+.wc-esl-settings .wc-esl-top-tabs {
+    gap: 6px;
+    padding: 8px;
+    background: #eaf0f8;
+    border: 0;
+    border-radius: 12px;
+}
+.wc-esl-settings .wc-esl-top-tabs .nav-link {
+    border: 0;
+    border-radius: 8px;
+    padding: 11px 14px;
+    color: var(--esl-text-muted);
+    transition: background-color .18s, color .18s, box-shadow .18s;
+}
+.wc-esl-settings .wc-esl-top-tabs .nav-link:hover { background: #ffffffa6; color: var(--esl-accent); }
+.wc-esl-settings .wc-esl-top-tabs .nav-link.active { background: #fff; color: var(--esl-accent); box-shadow: 0 2px 6px #20376712; }
+.wc-esl-settings .wc-esl-settings__body .card {
+    max-width: none;
+    border-color: var(--esl-border-soft);
+    border-radius: 14px;
+    box-shadow: 0 4px 20px #20376706;
+}
+.wc-esl-settings .card > .card-header { border-radius: 14px 14px 0 0; padding: 20px 24px; }
+.wc-esl-settings .card > .card-body { padding: 24px; }
+.wc-esl-settings .card-body > .form-group.row {
+    margin-left: 0;
+    margin-right: 0;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--esl-border-soft);
+    align-items: start !important;
+}
+.wc-esl-settings .card-body > .form-group.row > .col-form-label { padding-left: 0; font-weight: 600; }
+.wc-esl-settings .card-body > .form-group.row > .col-sm-5:not(label) { flex: 1; max-width: 640px; min-width: 0; }
+
+:is(.wc-esl-settings, .modal-esl, .wc-esl-admin-dialog, tr:has([id^="woocommerce_wc_esl_"])) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) {
+    border-color: var(--esl-border);
+    border-radius: 8px;
+    color: var(--esl-text);
+    background-color: #fff;
+    min-height: 40px;
+    box-shadow: none;
+    transition: border-color .18s, box-shadow .18s;
+}
+:is(.wc-esl-settings, .modal-esl, .wc-esl-admin-dialog, tr:has([id^="woocommerce_wc_esl_"])) :is(input, select, textarea):focus {
+    border-color: var(--esl-accent);
+    box-shadow: 0 0 0 3px var(--esl-accent-soft-strong);
+    outline: 2px solid transparent;
+}
+:is(.wc-esl-settings, .modal-esl, .wc-esl-admin-dialog, #wc-esl-admin-delivery) :is(.btn-primary, .button-primary) {
+    color: #fff;
+    background: var(--esl-accent);
+    border-color: var(--esl-accent);
+    border-radius: 8px;
+    box-shadow: none;
+    transition: background-color .18s, box-shadow .18s;
+}
+:is(.wc-esl-settings, .modal-esl, .wc-esl-admin-dialog, #wc-esl-admin-delivery) :is(.btn-primary, .button-primary):hover:not(:disabled) {
+    color: #fff;
+    background: var(--esl-accent-dark);
+    border-color: var(--esl-accent-dark);
+    box-shadow: 0 3px 8px #3858cf26;
+}
+:is(.wc-esl-settings, .modal-esl, .wc-esl-admin-dialog, #woocommerce-order-esl-unloading, #wc-esl-admin-delivery) :is(button, a, input):focus-visible {
+    outline: 2px solid var(--esl-accent);
+    outline-offset: 3px;
+}
+.wc-esl-settings .custom-control-input:checked ~ .custom-control-label::before { background-color: var(--esl-accent); border-color: var(--esl-accent); }
+/* Carrier navigation is a list beside the form, distinct from the main page tabs. */
+#wcEslSettings #eslCarrierTabsWrap {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+}
+#wcEslSettings #eslCarrierTabsWrap > .nav-tabs {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+    margin: 0;
+    border: 0;
+    border-radius: 12px;
+    background: var(--esl-bg-soft);
+}
+#wcEslSettings #eslCarrierTabsWrap .nav-link {
+    display: block;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 8px;
+    line-height: 1.4;
+}
+#wcEslSettings #eslCarrierTabsWrap .nav-link.active {
+    background: #fff;
+    box-shadow: inset 3px 0 var(--esl-accent), 0 2px 6px #2037670a;
+}
+#wcEslSettings #eslCarrierTabsWrap > .tab-content {
+    min-width: 0;
+    border: 0;
+    padding: 0 !important;
+}
+#wcEslSettings .esl-carrier-heading {
+    margin: 0 0 22px;
+    padding: 0 0 16px;
+    border-bottom: 1px solid var(--esl-border-soft);
+    font-size: 19px;
+    font-weight: 600;
+    color: var(--esl-text);
+}
+@media (max-width: 782px) {
+    #wcEslSettings #eslCarrierTabsWrap { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    #wcEslSettings #eslCarrierTabsWrap > .nav-tabs {
+        max-height: 200px;
+        overflow-y: auto;
+        flex-wrap: nowrap;
+    }
+}
+/* Joined field actions: one silhouette, without rounded corners at the seam. */
+#wcEslSettings .input-group.input-group-inline > input.form-control {
+    border-radius: 8px 0 0 8px;
+    border-left: 1px solid var(--esl-border);
+    border-right: 0;
+    min-height: 40px;
+}
+#wcEslSettings .input-group.input-group-inline > .input-group-append {
+    margin-left: 0;
+    align-items: stretch;
+}
+#wcEslSettings .input-group.input-group-inline > .input-group-append > .btn {
+    border-left: 0;
+    border-radius: 0 8px 8px 0;
+    min-height: 40px;
+    margin: 0;
+}
+.wc-esl-settings .tab-pane.active { animation: esl-surface-in .2s ease-out; }
+.modal-esl .modal_content, .wc-esl-admin-dialog[open] { animation: esl-surface-in .22s ease-out; }
+.modal-esl .title { background: linear-gradient(115deg, #fff, #eef2ff); padding: 22px 24px; }
+.modal-esl .modal_content { border: 1px solid var(--esl-border-soft); }
+.modal-esl form #content1 .form-box, .modal-esl form #content2 .form-box { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 20px; }
+.modal-esl .content_inner { min-height: 0; }
+.modal-esl form .form-box-title { padding-bottom: 12px; border-bottom: 1px solid var(--esl-border-soft); font-size: 16px; }
+.modal-esl label[name="tabLabel"].tabLabel { border-radius: 8px; transition: background-color .18s, color .18s; }
+.wc-esl-admin-dialog.wc-esl-admin-dialog { border-radius: 16px; border: 1px solid var(--esl-border-soft); padding: 28px; }
+.wc-esl-admin-dialog::backdrop { background: #17243b80; backdrop-filter: blur(3px); }
+.wc-esl-admin-dialog .wc-esl-admin-heading { padding-bottom: 18px; border-bottom: 1px solid var(--esl-border-soft); gap: 16px; }
+.wc-esl-admin-dialog .wc-esl-admin-actions { padding-top: 20px; border-top: 1px solid var(--esl-border-soft); }
+.wc-esl-admin-dialog [data-results] button { padding: 12px; border-color: var(--esl-border); border-radius: 8px; margin-bottom: 4px; }
+#wc-esl-admin-delivery #wc-esl-recalculate { border-radius: 8px; color: var(--esl-accent); border-color: var(--esl-border); min-height: 38px; }
+tr:has([id^="woocommerce_wc_esl_"]) { background: var(--esl-bg); border: 1px solid var(--esl-border-soft); }
+tr:has([id^="woocommerce_wc_esl_"]) > :is(th, td) { padding: 20px; }
+@keyframes esl-surface-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 782px) {
+    .wc-esl-settings { padding-right: 10px; }
+    .wc-esl-settings .card > .card-body { padding: 18px; }
+    .wc-esl-settings .wc-esl-top-tabs .nav-link { padding: 10px; }
+    .modal-esl form #content1 .form-box, .modal-esl form #content2 .form-box { grid-template-columns: 1fr; }
+}
+@media (max-width: 575px) {
+    .wc-esl-settings .card-body > .form-group.row { display: block; }
+    .wc-esl-settings .card-body > .form-group.row > [class*="col-"] { width: 100%; max-width: none; padding-left: 0; padding-right: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    :is(.wc-esl-settings, .modal-esl, .wc-esl-admin-dialog, #woocommerce-order-esl-unloading) *,
+    :is(.wc-esl-settings, .modal-esl, .wc-esl-admin-dialog) *::before,
+    :is(.wc-esl-settings, .modal-esl, .wc-esl-admin-dialog) *::after { animation: none !important; transition: none !important; }
+}
+
+/* Boolean settings: keep the caption and its switch together. */
+#wcEslSettings #eslAddForm .card-body > .input-group:has(> input[type="checkbox"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    max-width: 420px;
+    min-height: 48px;
+}
+#wcEslSettings #eslAddForm .card-body > .input-group:has(> input[type="checkbox"]) > .col-form-label {
+    grid-column: 1;
+    min-height: 0;
+    max-width: none;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    cursor: pointer;
+    line-height: 1.5;
+}
+#wcEslSettings #eslAddForm .card-body > .input-group > input[type="checkbox"],
+#wcEslSettings #eslCarrierTabsWrap input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    display: inline-block;
+    grid-column: 2;
+    box-sizing: border-box;
+    flex: 0 0 44px;
+    width: 44px;
+    min-width: 44px;
+    max-width: 44px;
+    height: 24px;
+    min-height: 24px;
+    padding: 0;
+    margin: 0;
+    border: 1px solid #aebbd0;
+    border-radius: 999px;
+    background: #dce3ee;
+    box-shadow: none;
+    cursor: pointer;
+    vertical-align: middle;
+    transition: background-color .18s, border-color .18s;
+}
+#wcEslSettings #eslAddForm .card-body > .input-group > input[type="checkbox"]::before,
+#wcEslSettings #eslCarrierTabsWrap input[type="checkbox"]::before {
+    content: "";
+    position: absolute;
+    display: block;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px #202c4233;
+    transition: transform .18s;
+}
+#wcEslSettings #eslAddForm .card-body > .input-group > input[type="checkbox"]:checked,
+#wcEslSettings #eslCarrierTabsWrap input[type="checkbox"]:checked {
+    background: var(--esl-accent);
+    border-color: var(--esl-accent);
+}
+#wcEslSettings #eslAddForm .card-body > .input-group > input[type="checkbox"]:checked::before,
+#wcEslSettings #eslCarrierTabsWrap input[type="checkbox"]:checked::before { transform: translateX(20px); }
+#wcEslSettings #eslAddForm input[type="checkbox"]:disabled,
+#wcEslSettings #eslCarrierTabsWrap input[type="checkbox"]:disabled { opacity: .5; cursor: not-allowed; }
+@media (forced-colors: active) {
+    #wcEslSettings #eslAddForm .card-body > .input-group > input[type="checkbox"],
+    #wcEslSettings #eslCarrierTabsWrap input[type="checkbox"] { appearance: auto; }
+    #wcEslSettings #eslAddForm input[type="checkbox"]::before,
+    #wcEslSettings #eslCarrierTabsWrap input[type="checkbox"]::before { display: none; }
+}
+
+/* Notifications are appended to body, so scope by their own unique root. */
+#eslNotifications {
+    top: 48px;
+    right: 24px;
+    width: min(380px, calc(100vw - 32px));
+    max-width: none;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    pointer-events: none;
+}
+#eslNotifications .esl-notifications__item {
+    --esl-toast-color: #3858cf;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px 48px 16px 16px;
+    margin-bottom: 12px;
+    border: 1px solid #dfe5ef;
+    border-left: 4px solid var(--esl-toast-color);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 8px 28px #202c421a;
+    pointer-events: auto;
+    animation: esl-surface-in .2s ease-out;
+}
+#eslNotifications .esl-notifications__item-success { --esl-toast-color: #16834b; background: #f0faf4; border-color: #cee8d8; border-left-color: var(--esl-toast-color); }
+#eslNotifications .esl-notifications__item-error { --esl-toast-color: #bd303d; background: #fff3f4; border-color: #f1d3d7; border-left-color: var(--esl-toast-color); }
+#eslNotifications .esl-notifications__item-warning { --esl-toast-color: #96620d; background: #fffaed; border-color: #ebdfb9; border-left-color: var(--esl-toast-color); }
+#eslNotifications .esl-notifications__icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    color: var(--esl-toast-color);
+    font: 700 16px/1 system-ui, sans-serif;
+}
+#eslNotifications .esl-notifications__icon::before { content: none; }
+#eslNotifications .esl-notifications__msg { margin: 1px 0 0; color: #202c42; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+#eslNotifications .esl-notifications__close {
+    display: grid;
+    place-items: center;
+    top: 12px;
+    right: 10px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #617087;
+    font: 22px/1 system-ui, sans-serif;
+    opacity: 1;
+}
+#eslNotifications .esl-notifications__close:hover { background: #202c420d; color: #202c42; }
+#eslNotifications .esl-notifications__close:focus-visible { outline: 2px solid #3858cf; outline-offset: 2px; }
+@media (max-width: 782px) { #eslNotifications { top: 60px; right: 16px; } }
+@media (prefers-reduced-motion: reduce) { #eslNotifications .esl-notifications__item { animation: none; } }
+
+#wcEslSettings #eslAddForm .card-body > .input-group.esl-loader-image {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px 16px;
+    max-width: 420px;
+}
+#wcEslSettings #eslAddForm .card-body > .esl-loader-image > .col-form-label {
+    grid-column: 1 / -1;
+    min-height: 0;
+    padding: 0;
+}
+#wcEslSettings #eslAddForm .card-body > .esl-loader-image > img {
+    grid-column: 1;
+    width: 96px;
+    height: 96px;
+    max-width: 96px;
+    margin: 0;
+    padding: 6px;
+    object-fit: contain;
+    box-sizing: border-box;
+    border: 1px solid var(--esl-border);
+    border-radius: 10px;
+    background: var(--esl-bg-soft);
+}
+#wcEslSettings #eslAddForm .card-body > .esl-loader-image > .ml-1 {
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 !important;
+}
+#wcEslSettings #eslAddForm .esl-loader-image .button {
+    min-height: 36px;
+    padding: 0 12px;
+    line-height: 34px;
+    border-radius: 8px;
+}
+#wcEslSettings #eslAddForm .card-body > .esl-loader-image:has(> img[src=""]) > .ml-1 { grid-column: 1 / -1; }
+#wcEslSettings #eslAddForm .esl-loader-image:has(> img[src=""]) .remove_image_button { display: none; }
+
+/* The extra settings share one form and one save request across all cards. */
+#wcEslSettings #eslAddForm { position: relative; }
+#wcEslSettings #eslAddForm > .esl-preloader { border-radius: 14px; }
+
+@media (min-width: 783px) and (max-width: 1000px) {
+    .modal-esl form #content1 .form-box,
+    .modal-esl form #content2 .form-box { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

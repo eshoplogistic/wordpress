@@ -26,6 +26,7 @@ class AssetsLoader implements ModuleInterface
 
 		add_action( 'wp_enqueue_scripts', [ $this, 'loadFrontendAssets' ] );
 		add_action( 'admin_enqueue_scripts', [ $this, 'loadAdminAssets' ] );
+		add_action( 'admin_enqueue_scripts', [ $this, 'loadAdminDesign' ], 30 );
 		// Используем wp_enqueue_scripts для инъекции конфига вместе со скриптами
 		add_action( 'wp_enqueue_scripts', [ $this, 'injectConfigScript' ], 999 );
 
@@ -72,7 +73,7 @@ class AssetsLoader implements ModuleInterface
 				'wc_esl_modal_css',
 				WC_ESL_PLUGIN_URL . 'assets/css/modal.css',
 				[],
-				WC_ESL_VERSION
+				filemtime( WC_ESL_PLUGIN_DIR . 'assets/css/modal.css' )
 			);
 
 			// Стили legacy-чекаута не должны перекрывать UI блочного чекаута.
@@ -285,9 +286,9 @@ class AssetsLoader implements ModuleInterface
 		{
 			wp_enqueue_style(
 				'wc_esl_bootstrap_css',
-				WC_ESL_PLUGIN_URL . 'assets/css/bootstrap.min.css',
+				WC_ESL_PLUGIN_URL . 'assets/css/bootstrap-admin.css',
 				[],
-				'4.6.2'
+				filemtime( WC_ESL_PLUGIN_DIR . 'assets/css/bootstrap-admin.css' )
 			);
 
 
@@ -302,7 +303,7 @@ class AssetsLoader implements ModuleInterface
 				'wc_esl_modal_css',
 				WC_ESL_PLUGIN_URL . 'assets/css/modal.css',
 				[],
-				WC_ESL_VERSION
+				filemtime( WC_ESL_PLUGIN_DIR . 'assets/css/modal.css' )
 			);
 
 			wp_enqueue_script(
@@ -366,7 +367,8 @@ class AssetsLoader implements ModuleInterface
 		$shippingHelper = new ShippingHelper();
 		$pageType = $shippingHelper->admin_post_type();
 
-		if( $pageType === 'shop_order' ){
+		$screen = get_current_screen();
+		if( $pageType === 'shop_order' || ( $screen && $screen->id === 'woocommerce_page_wc-orders' ) ){
 			wp_enqueue_style(
 				'wc_esl_unloading_css',
 				WC_ESL_PLUGIN_URL . 'assets/css/unloading.css',
@@ -404,6 +406,18 @@ class AssetsLoader implements ModuleInterface
 		}
 
 		$this->injectGlobals('wc_esl_http_client_js');
+	}
+
+	public function loadAdminDesign( $hook_suffix )
+	{
+		$screen = get_current_screen();
+		$isShipping = $screen && $screen->id === 'woocommerce_page_wc-settings';
+		$isOrder = (new ShippingHelper())->admin_post_type() === 'shop_order'
+			|| ( $screen && $screen->id === 'woocommerce_page_wc-orders' );
+		if ( $hook_suffix !== 'toplevel_page_wc_esl_options' && ! $isShipping && ! $isOrder ) {
+			return;
+		}
+		wp_enqueue_style( 'wc_esl_admin_design', WC_ESL_PLUGIN_URL . 'assets/css/admin-design.css', [], filemtime( WC_ESL_PLUGIN_DIR . 'assets/css/admin-design.css' ) );
 	}
 
 	private function injectGlobals( $scriptId )
