@@ -541,3 +541,6 @@ tr:has([id^="woocommerce_wc_esl_"]) > :is(th, td) { padding: 20px; }
 @media (prefers-reduced-motion: reduce) {
     #esl-sender-cities .esl-sender-cities-spinner { animation: none; }
 }
+
+#modal-esl-add-field #content-add-field_ajax { position: relative; }
+#modal-esl-add-field #content-add-field_ajax[aria-busy="true"] { min-height: 180px; }

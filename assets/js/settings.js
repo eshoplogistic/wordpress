@@ -60,6 +60,7 @@ window.addEventListener('load', function(event) {
 
 	let modalAddField = document.getElementById("modal-esl-add-field")
 	let contentAjax = document.getElementById("content-add-field_ajax")
+	let addFieldRequestId = 0;
 	let modalTerminalSearch = document.getElementById("modal-esl-terminal-search")
 	let contentTerminalSearch = document.getElementById("content-terminal-search_ajax")
 	let modalFreightSearch = document.getElementById("modal-esl-freight-search")
@@ -79,17 +80,29 @@ window.addEventListener('load', function(event) {
 
 	let bindEvents = {
 		clickOnAddField: function (event) {
+			const requestId = ++addFieldRequestId;
+			const saveButton = document.getElementById('buttonModalAddField');
+			contentAjax.replaceChildren();
+			contentAjax.setAttribute('aria-busy', 'true');
+			saveButton.disabled = true;
+			modalAddField.style.display = 'block';
+			PreloaderEsl.show('#content-add-field_ajax');
 			let data = {};
 			data.action = 'wc_esl_shipping_get_add_field';
 			data.type = event.target.getAttribute('data-mode');
 			data.nonce = wc_esl_shipping_global.nonce;
 
 			HttpClientEsl.post(data, function(result){
-				if(result.success === true){
+				if (requestId !== addFieldRequestId) return;
+				PreloaderEsl.hide('#content-add-field_ajax');
+				contentAjax.removeAttribute('aria-busy');
+				if(result && result.success === true){
 					contentAjax.innerHTML = result.data;
+					saveButton.disabled = false;
+				} else {
+					contentAjax.textContent = 'Не удалось загрузить дополнительные услуги. Закройте окно и повторите попытку.';
 				}
 			});
-			modalAddField.style.display = "block"
 		},
 		clickOnSearchTerminal: function (event) {
 			let service = event.target.getAttribute('data-service');
