@@ -63,6 +63,7 @@ window.addEventListener('load', function(event) {
 	let addFieldRequestId = 0;
 	let modalTerminalSearch = document.getElementById("modal-esl-terminal-search")
 	let contentTerminalSearch = document.getElementById("content-terminal-search_ajax")
+	let terminalRequestId = 0;
 	let modalFreightSearch = document.getElementById("modal-esl-freight-search")
 	let contentFreightSearch = document.getElementById("content-freight-search_ajax")
 
@@ -122,6 +123,9 @@ window.addEventListener('load', function(event) {
 
 			modalTerminalSearch.dataset.service = service;
 			modalTerminalSearch.dataset.target = target;
+			++terminalRequestId;
+			contentTerminalSearch.removeAttribute('aria-busy');
+			document.getElementById('buttonModalTerminalSearch').disabled = false;
 			contentTerminalSearch.innerHTML = '';
 			document.getElementById('settlementTerminalSearch').value = '';
 			document.getElementById('addressTerminalSearch').value = '';
@@ -164,6 +168,12 @@ window.addEventListener('load', function(event) {
 	}
 
 	function runTerminalSearch() {
+		if (contentTerminalSearch.getAttribute('aria-busy') === 'true') return;
+		const requestId = ++terminalRequestId;
+		contentTerminalSearch.replaceChildren();
+		contentTerminalSearch.setAttribute('aria-busy', 'true');
+		document.getElementById('buttonModalTerminalSearch').disabled = true;
+		PreloaderEsl.show('#content-terminal-search_ajax');
 		let data = {};
 		data.action = 'wc_esl_shipping_search_terminal';
 		data.service = modalTerminalSearch.dataset.service;
@@ -172,7 +182,14 @@ window.addEventListener('load', function(event) {
 		data.nonce = wc_esl_shipping_global.nonce;
 
 		HttpClientEsl.post(data, function (result) {
-			if (result.success !== true) return;
+			if (requestId !== terminalRequestId) return;
+			PreloaderEsl.hide('#content-terminal-search_ajax');
+			contentTerminalSearch.removeAttribute('aria-busy');
+			document.getElementById('buttonModalTerminalSearch').disabled = false;
+			if (!result || result.success !== true) {
+				contentTerminalSearch.textContent = 'Не удалось найти терминалы. Повторите попытку.';
+				return;
+			}
 
 			contentTerminalSearch.innerHTML = result.data;
 
@@ -1381,3 +1398,34 @@ window.addEventListener('load', () => {
     });
     render();
 });
+
+// Keep delegated tooltips inside the viewport, including dynamically loaded fields.
+(() => {
+    let activeTip = null;
+    function positionTooltip(tip) {
+        const popup = tip.querySelector('p');
+        if (!popup) return;
+        const gutter = 12;
+        const viewportWidth = document.documentElement.clientWidth;
+        popup.style.maxWidth = Math.max(0, viewportWidth - gutter * 2) + 'px';
+        const anchor = tip.getBoundingClientRect();
+        const width = popup.offsetWidth;
+        if (!width) return;
+        const left = Math.max(gutter, Math.min(anchor.left, viewportWidth - width - gutter));
+        tip.style.setProperty('--esl-tooltip-offset', (left - anchor.left) + 'px');
+        tip.style.setProperty('--esl-tooltip-arrow', Math.max(6, Math.min(width - 18, anchor.left - left + 6)) + 'px');
+    }
+    function activate(event) {
+        const tip = event.target.closest('.wc-esl-settings .help-tip');
+        if (!tip) return;
+        activeTip = tip;
+        positionTooltip(tip);
+    }
+    document.addEventListener('mouseover', activate);
+    document.addEventListener('focusin', activate);
+    function reposition() {
+        if (activeTip && activeTip.isConnected && activeTip.matches(':hover, :focus-within')) positionTooltip(activeTip);
+    }
+    window.addEventListener('resize', reposition);
+    document.addEventListener('scroll', reposition, true);
+})();

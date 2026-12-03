@@ -620,3 +620,16 @@ tr:has([id^="woocommerce_wc_esl_"]) > :is(th, td) { padding: 20px; }
 }
 
 #modal-esl-add-field #content-add-field_ajax.esl-content-revealing { overflow: hidden; }
+
+#wcEslSettings .help-tip p {
+    left: var(--esl-tooltip-offset, 0px);
+    right: auto;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+#wcEslSettings .help-tip p::before { left: var(--esl-tooltip-arrow, 6px); }
+#wcEslSettings .help-tip:focus-within { z-index: 10; }
+#wcEslSettings .help-tip:focus-within p { display: block; }
+
+#modal-esl-terminal-search #content-terminal-search_ajax { position: relative; }
+#modal-esl-terminal-search #content-terminal-search_ajax[aria-busy="true"] { min-height: 100px; }
