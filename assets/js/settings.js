@@ -82,6 +82,8 @@ window.addEventListener('load', function(event) {
 		clickOnAddField: function (event) {
 			const requestId = ++addFieldRequestId;
 			const saveButton = document.getElementById('buttonModalAddField');
+			contentAjax.getAnimations().forEach(animation => animation.cancel());
+			contentAjax.classList.remove('esl-content-revealing');
 			contentAjax.replaceChildren();
 			contentAjax.setAttribute('aria-busy', 'true');
 			saveButton.disabled = true;
@@ -94,6 +96,7 @@ window.addEventListener('load', function(event) {
 
 			HttpClientEsl.post(data, function(result){
 				if (requestId !== addFieldRequestId) return;
+				const previousHeight = contentAjax.getBoundingClientRect().height;
 				PreloaderEsl.hide('#content-add-field_ajax');
 				contentAjax.removeAttribute('aria-busy');
 				if(result && result.success === true){
@@ -101,6 +104,15 @@ window.addEventListener('load', function(event) {
 					saveButton.disabled = false;
 				} else {
 					contentAjax.textContent = 'Не удалось загрузить дополнительные услуги. Закройте окно и повторите попытку.';
+				}
+				if (modalAddField.style.display !== 'none' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+					const nextHeight = contentAjax.getBoundingClientRect().height;
+					contentAjax.classList.add('esl-content-revealing');
+					const reveal = contentAjax.animate([
+						{ height: previousHeight + 'px', opacity: .35 },
+						{ height: nextHeight + 'px', opacity: 1 }
+					], { duration: 280, easing: 'cubic-bezier(.2, .7, .2, 1)' });
+					reveal.onfinish = reveal.oncancel = () => contentAjax.classList.remove('esl-content-revealing');
 				}
 			});
 		},

@@ -590,3 +590,33 @@ tr:has([id^="woocommerce_wc_esl_"]) > :is(th, td) { padding: 20px; }
 @media (max-width: 575px) {
     #wcEslSettings #eslPayTypeForm .esl-payment-choice { width: 100%; }
 }
+
+/* Stable dialog chrome while services load; long forms scroll inside the dialog. */
+#modal-esl-add-field { scrollbar-gutter: stable; }
+#modal-esl-add-field .modal_content {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: min(1560px, calc(100% - 48px));
+    max-height: 88vh;
+    margin: 6vh auto;
+    overflow: hidden;
+    border: 1px solid #e8edf4;
+    border-radius: 14px;
+    box-shadow: 0 20px 60px #202c4233;
+}
+#modal-esl-add-field .modal_content > .title,
+#modal-esl-add-field .modal_content > .footer { flex: 0 0 auto; }
+#modal-esl-add-field #content-add-field_ajax {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-gutter: stable;
+}
+#modal-esl-add-field #content-add-field_ajax[aria-busy="true"] { min-height: min(180px, 30vh); }
+@media (max-width: 575px) {
+    #modal-esl-add-field .modal_content { width: calc(100% - 20px); padding: 16px; }
+}
+
+#modal-esl-add-field #content-add-field_ajax.esl-content-revealing { overflow: hidden; }
