@@ -1087,3 +1087,64 @@
         width: 100%;
     }
 }
+
+/* Additional settings: keep every control in the same column, including multiselects. */
+.wc-esl-settings #eslAddForm .input-group {
+    display: grid;
+    grid-template-columns: minmax(220px, 320px) minmax(0, 480px);
+    gap: 12px 24px;
+    margin-bottom: 20px;
+}
+
+.wc-esl-settings #eslAddForm .input-group > .col-form-label {
+    width: auto;
+    max-width: none;
+    line-height: 1.5;
+}
+
+.wc-esl-settings #eslAddForm .input-group > input:not([type="checkbox"]),
+.wc-esl-settings #eslAddForm .input-group > select {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    border-radius: 6px;
+}
+
+.wc-esl-settings #eslAddForm .input-group > select[multiple] {
+    min-height: 132px;
+    padding: 8px;
+}
+
+.wc-esl-settings #eslAddForm .input-group > input[type="checkbox"] {
+    margin: 0;
+    border-radius: 4px;
+}
+
+.wc-esl-settings #eslAddForm .input-group > img,
+.wc-esl-settings #eslAddForm .input-group > .ml-1 {
+    grid-column: 2;
+    margin: 0 !important;
+    justify-self: start;
+}
+
+.wc-esl-settings #eslAddForm .input-group > img {
+    max-width: 150px;
+    height: auto;
+}
+
+.wc-esl-settings #eslAddForm .esl-extra-actions {
+    padding-top: 4px;
+}
+
+@media (max-width: 782px) {
+    .wc-esl-settings #eslAddForm .input-group {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .wc-esl-settings #eslAddForm .input-group > img,
+    .wc-esl-settings #eslAddForm .input-group > .ml-1 {
+        grid-column: 1;
+    }
+}

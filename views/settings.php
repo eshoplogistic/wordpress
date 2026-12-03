@@ -550,17 +550,13 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
 
                     </div>
                     <div class="tab-pane fade" id="esl-top-tab-extra" role="tabpanel">
-                    <div class="card wc-esl-settings-others">
-                        <div class="card-header">
-							<?php esc_html_e( 'Дополнительные настройки', 'eshoplogisticru' ) ?>
-                        </div>
-
-                        <div class="card-body" id="eslOthersFormWrap">
-                            <div class="form-group row align-items-center mb-3">
-                                <div class="col-sm-12">
+                        <div class="wc-esl-settings-others" id="eslOthersFormWrap">
                                     <form action="/" method="post" id="eslAddForm">
+                                        <section class="card esl-extra-section" aria-labelledby="esl-extra-widget-title">
+                                            <h3 class="card-header" id="esl-extra-widget-title">Оформление заказа и виджет</h3>
+                                        <div class="card-body">
                                         <div class="input-group">
-                                            <label for="" class="col-sm-4 col-form-label">
+                                            <label for="esl-extra-citiesTips" class="col-sm-4 col-form-label">
 												<?php esc_html_e( 'Описание подсказки для списка городов', 'eshoplogisticru' ) ?>
                                             </label>
 											<?php
@@ -572,14 +568,14 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                             <input
                                                     type="text"
                                                     placeholder="<?php esc_html_e( 'Подсказка для выбора города', 'eshoplogisticru' ) ?>"
-                                                    name="citiesTips"
+                                                    id="esl-extra-citiesTips" name="citiesTips"
                                                     class="form-control col-sm-8"
                                                     value="<?php echo esc_attr( $citiesTips ) ?>"
                                             />
                                         </div>
 
                                         <div class="input-group">
-                                            <label for="" class="col-sm-4 col-form-label">
+                                            <label for="esl-extra-pvzName" class="col-sm-4 col-form-label">
 			                                    <?php esc_html_e( 'Название кнопки для выбора ПВЗ', 'eshoplogisticru' ) ?>
                                             </label>
 		                                    <?php
@@ -591,14 +587,14 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                             <input
                                                     type="text"
                                                     placeholder="<?php esc_html_e( 'Название кнопки для выбора ПВЗ', 'eshoplogisticru' ) ?>"
-                                                    name="pvzName"
+                                                    id="esl-extra-pvzName" name="pvzName"
                                                     class="form-control col-sm-8"
                                                     value="<?php echo esc_attr( $pvzName ) ?>"
                                             />
                                         </div>
 
                                         <div class="input-group">
-                                            <label for="" class="col-sm-4 col-form-label">
+                                            <label for="esl-extra-paymentCalc" class="col-sm-4 col-form-label">
 												<?php esc_html_e( 'Контролировать способ оплаты', 'eshoplogisticru' ) ?>
                                             </label>
 											<?php
@@ -610,7 +606,7 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                             <input
                                                     type="checkbox"
                                                     placeholder="<?php esc_html_e( 'Контролировать способ оплаты', 'eshoplogisticru' ) ?>"
-                                                    name="paymentCalc"
+                                                    id="esl-extra-paymentCalc" name="paymentCalc"
                                                     class="col-sm-8 form-control checkbox"
 											<?php echo ( $paymentCalc == 'true' ) ? 'checked=checked' : ''; ?>
                                             />
@@ -618,7 +614,7 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
 
 										<?php if ( $moduleVersion ): ?>
                                             <div class="input-group">
-                                                <label for="" class="col-sm-4 col-form-label">
+                                                <label for="esl-extra-checkDelivery" class="col-sm-4 col-form-label">
 													<?php esc_html_e('Разрешить оформлять заказ без выбора доставки (корзинный виджет)', 'eshoplogisticru' ) ?>
                                                 </label>
 												<?php
@@ -630,14 +626,14 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                                 <input
                                                         type="checkbox"
                                                         placeholder="<?php esc_html_e( 'Разрешить оформлять заказ без выбора доставки (корзинный виджет)', 'eshoplogisticru' ) ?>"
-                                                        name="checkDelivery"
+                                                        id="esl-extra-checkDelivery" name="checkDelivery"
                                                         class="col-sm-8 form-control checkbox"
 												<?php echo ( $checkDelivery == 'true' ) ? 'checked=checked' : ''; ?>
                                                 />
                                             </div>
 
                                             <div class="input-group">
-                                                <label for="" class="col-sm-4 col-form-label">
+                                                <label for="esl-extra-citySelectModal" class="col-sm-4 col-form-label">
 													<?php esc_html_e( 'Изменить способ выбора города', 'eshoplogisticru' ) ?>
                                                 </label>
 												<?php
@@ -649,7 +645,7 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                                 <input
                                                         type="checkbox"
                                                         placeholder="<?php esc_html_e( 'Изменить способ выбора города', 'eshoplogisticru' ) ?>"
-                                                        name="citySelectModal"
+                                                        id="esl-extra-citySelectModal" name="citySelectModal"
                                                         class="col-sm-8 form-control checkbox"
 												<?php echo ( $citySelectModal == 'true' ) ? 'checked=checked' : ''; ?>
                                                 />
@@ -664,21 +660,26 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
 											}
 											?>
                                             <div class="input-group">
-                                                <label for="" class="col-sm-4 col-form-label">
+                                                <label for="esl-extra-upload" class="col-sm-4 col-form-label">
 		                                            <?php esc_html_e( 'Изображение для загрузки', 'eshoplogisticru' ) ?>
                                                 </label>
                                                 <img src="<?php echo esc_url( $eslLodaerImg )?>" width="150"/>
                                                 <div class="ml-1">
-                                                    <input type="hidden" name="eslLoader" value="<?php echo esc_attr($eslLoader)?>"/>
-                                                    <button type="submit" class="upload_image_button button">Загрузить
+                                                    <input type="hidden" id="esl-extra-eslLoader" name="eslLoader" value="<?php echo esc_attr($eslLoader)?>"/>
+                                                    <button type="button" id="esl-extra-upload" class="upload_image_button button">Загрузить
                                                     </button>
-                                                    <button type="submit" class="remove_image_button button">×</button>
+                                                    <button type="button" class="remove_image_button button" aria-label="Удалить изображение">×</button>
                                                 </div>
                                             </div>
 										<?php endif; ?>
 
+                                        </div>
+                                        </section>
+                                        <section class="card esl-extra-section" aria-labelledby="esl-extra-address-title">
+                                            <h3 class="card-header" id="esl-extra-address-title">Поля адреса</h3>
+                                        <div class="card-body">
                                         <div class="input-group">
-                                            <label for="" class="col-sm-4 col-form-label">
+                                            <label for="esl-extra-billingCity" class="col-sm-4 col-form-label">
 			                                    <?php esc_html_e( 'Поле адреса доставки (Billing)', 'eshoplogisticru' ) ?>
                                             </label>
 		                                    <?php
@@ -690,7 +691,7 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
 		                                    }
 		                                    ?>
 
-                                            <select name="billingCity" style="width: 100%; margin-bottom: 15px;">
+                                            <select id="esl-extra-billingCity" name="billingCity">
                                                 <option value="billing_city">По умолчанию</option>
 			                                    <?php
 			                                    foreach ( $list_fields['billing'] as $value => $label ) {
@@ -703,7 +704,7 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                         </div>
 
                                         <div class="input-group">
-                                            <label for="" class="col-sm-4 col-form-label">
+                                            <label for="esl-extra-shippingCity" class="col-sm-4 col-form-label">
 			                                    <?php esc_html_e( 'Поле другого адреса доставки (Shipping)', 'eshoplogisticru' ) ?>
                                             </label>
 		                                    <?php
@@ -715,7 +716,7 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
 		                                    }
 		                                    ?>
 
-                                            <select name="shippingCity" style="width: 100%; margin-bottom: 15px;">
+                                            <select id="esl-extra-shippingCity" name="shippingCity">
                                                 <option value="shipping_city">По умолчанию</option>
 			                                    <?php
 			                                    foreach ( $list_fields['shipping'] as $value => $label ) {
@@ -728,7 +729,7 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                         </div>
 
                                         <div class="input-group">
-                                            <label for="" class="col-sm-4 col-form-label">
+                                            <label for="esl-extra-offAddressCheck" class="col-sm-4 col-form-label">
 			                                    <?php esc_html_e( 'Отключить скрытие полей адреса при выборе ПВЗ', 'eshoplogisticru' ) ?>
                                             </label>
 		                                    <?php
@@ -740,19 +741,23 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                             <input
                                                     type="checkbox"
                                                     placeholder="<?php esc_html_e( 'Отключить скрытие полей адреса при выборе ПВЗ', 'eshoplogisticru' ) ?>"
-                                                    name="offAddressCheck"
+                                                    id="esl-extra-offAddressCheck" name="offAddressCheck"
                                                     class="col-sm-8 form-control checkbox"
 		                                    <?php echo ( $offAddressCheck == 'true' ) ? 'checked=checked' : ''; ?>
                                             />
                                         </div>
 
 
-                                        <div class="card-header">
-		                                    <?php esc_html_e( 'Планировщик обновления статусов', 'eshoplogisticru' ) ?>
                                         </div>
+                                        </section>
+                                        <section class="card esl-extra-section" aria-labelledby="esl-extra-cron-title">
+                                        <h3 class="card-header" id="esl-extra-cron-title">
+		                                    <?php esc_html_e( 'Планировщик обновления статусов', 'eshoplogisticru' ) ?>
+                                        </h3>
+                                        <div class="card-body">
 
                                         <div class="input-group">
-                                            <label for="" class="col-sm-4 col-form-label">
+                                            <label for="esl-extra-cronStatusEnable" class="col-sm-4 col-form-label">
 			                                    <?php esc_html_e( 'Включить планировщик обновления статусов заказа', 'eshoplogisticru' ) ?>
                                             </label>
 		                                    <?php
@@ -764,14 +769,14 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                             <input
                                                     type="checkbox"
                                                     placeholder="<?php esc_html_e( 'Включить планировщик обновления статусов заказа', 'eshoplogisticru' ) ?>"
-                                                    name="cronStatusEnable"
+                                                    id="esl-extra-cronStatusEnable" name="cronStatusEnable"
                                                     class="col-sm-8 form-control checkbox"
 		                                    <?php echo ( $cronStatusEnable == 'true' ) ? 'checked=checked' : ''; ?>
                                             />
                                         </div>
 
                                         <div class="input-group">
-                                            <label for="" class="col-sm-4 col-form-label">
+                                            <label for="esl-extra-statusEnd" class="col-sm-4 col-form-label">
 			                                    <?php esc_html_e( 'Статусы заказов для работы планировщика', 'eshoplogisticru' ) ?>
                                             </label>
 		                                    <?php
@@ -783,7 +788,7 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
 		                                    }
 		                                    ?>
 
-                                            <select name="statusEnd" multiple="multiple" style="width: 100%; margin-bottom: 15px;">
+                                            <select id="esl-extra-statusEnd" name="statusEnd" multiple="multiple">
 		                                        <?php
 		                                        foreach ( $status_wp as $value => $label ) {
                                                     if($value == 'wc-completed' || $value == 'wc-cancelled' || $value == 'wc-refunded' || $value == 'wc-failed'  || $value == 'wc-test-status' || $value == 'wc-checkout-draft')
@@ -798,7 +803,7 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                         </div>
 
                                         <div class="input-group">
-                                            <label for="" class="col-sm-4 col-form-label">
+                                            <label for="esl-extra-cronStatusTime" class="col-sm-4 col-form-label">
 			                                    <?php esc_html_e( 'Период обновления планировщика (в минутах)', 'eshoplogisticru' ) ?>
                                             </label>
 		                                    <?php
@@ -812,22 +817,22 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                             <input
                                                     type="number"
                                                     placeholder="<?php esc_html_e( 'Период обновления планировщика (в минутах)', 'eshoplogisticru' ) ?>"
-                                                    name="cronStatusTime"
+                                                    id="esl-extra-cronStatusTime" name="cronStatusTime"
                                                     class="col-sm-8 form-control"
                                                     min="60"
                                                     value="<?php echo esc_attr( $cronStatusTime ) ?>"
                                             />
                                         </div>
 
-                                        <button class="btn btn-primary float-end" type="submit">
+                                        </div>
+                                        </section>
+                                        <div class="esl-extra-actions">
+                                        <button class="btn btn-primary" type="submit">
 											<?php esc_html_e( 'Сохранить', 'eshoplogisticru' ) ?>
                                         </button>
+                                        </div>
                                     </form>
-                                </div>
-                            </div>
                         </div>
-                    </div>
-
                     </div>
                     <div class="tab-pane fade" id="esl-top-tab-export" role="tabpanel">
 					<?php if ( $moduleVersion ): ?>
