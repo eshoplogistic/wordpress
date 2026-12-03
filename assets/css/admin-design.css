@@ -520,3 +520,24 @@ tr:has([id^="woocommerce_wc_esl_"]) > :is(th, td) { padding: 20px; }
         }
     }
 }
+
+#esl-sender-cities .esl-sender-cities-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 56px;
+}
+#esl-sender-cities .esl-sender-cities-spinner {
+    width: 24px;
+    height: 24px;
+    box-sizing: border-box;
+    border: 3px solid var(--esl-accent-soft-strong);
+    border-top-color: var(--esl-accent);
+    border-radius: 50%;
+    animation: esl-sender-search-spin .8s linear infinite;
+}
+@keyframes esl-sender-search-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+    #esl-sender-cities .esl-sender-cities-spinner { animation: none; }
+}

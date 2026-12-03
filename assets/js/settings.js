@@ -1285,7 +1285,15 @@ window.addEventListener('load', () => {
     function search() {
         if (query.value.trim().length < 2) return;
         const id = ++searchId;
-        results.textContent = 'Поиск…';
+        const loading = document.createElement('span');
+        loading.className = 'esl-sender-cities-loading';
+        loading.setAttribute('role', 'status');
+        loading.setAttribute('aria-label', 'Поиск городов');
+        const spinner = document.createElement('span');
+        spinner.className = 'esl-sender-cities-spinner';
+        spinner.setAttribute('aria-hidden', 'true');
+        loading.appendChild(spinner);
+        results.replaceChildren(loading);
         fetch(wc_esl_shipping_global.ajaxUrl, {
             method: 'POST',
             body: new URLSearchParams({ action: 'wc_esl_search_cities', target: query.value.trim(), typeFilter: 'false' })
@@ -1322,6 +1330,13 @@ window.addEventListener('load', () => {
         });
     }
     root.querySelector('.esl-sender-cities-search').addEventListener('click', search);
+    root.querySelector('.esl-sender-cities-clear').addEventListener('click', () => {
+        // Ignore responses from searches started before the reset.
+        ++searchId;
+        query.value = '';
+        results.replaceChildren();
+        query.focus();
+    });
     query.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); search(); } });
     root.querySelector('.esl-sender-cities-save').addEventListener('click', async event => {
         event.target.disabled = true;

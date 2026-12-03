@@ -354,6 +354,7 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                 <div class="esl-sender-cities-search-row">
                                     <input id="esl-sender-cities-query" class="form-control esl-sender-cities-query" aria-label="Название города отправки" placeholder="Название города (не менее 2 символов)">
                                     <button type="button" class="btn btn-outline-primary esl-sender-cities-search">Найти город</button>
+                                    <button type="button" class="btn btn-outline-secondary esl-sender-cities-clear">Очистить поиск</button>
                                 </div>
                                 <div class="esl-sender-cities-results" aria-live="polite"></div>
                                 <div class="esl-sender-cities-actions">
