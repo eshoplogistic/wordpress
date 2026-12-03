@@ -845,8 +845,7 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                 <div class="form-group row align-items-center mb-3">
                                     <div class="col-sm-12">
                                         <form action="/" method="post" id="eslExportForm">
-                                            <p>Адрес отправителя</p>
-                                            <hr>
+                                            <h3 class="esl-export-heading"><?php esc_html_e( 'Данные отправителя', 'eshoplogisticru' ); ?></h3>
                                             <div class="input-group">
                                                 <label for="" class="col-sm-4 col-form-label">
 													<?php esc_html_e( 'Имя', 'eshoplogisticru' ) ?>

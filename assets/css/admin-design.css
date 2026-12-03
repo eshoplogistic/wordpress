@@ -111,7 +111,7 @@
     #wcEslSettings #eslCarrierTabsWrap .tab-pane .form-group.row > .col-form-label,
     #wcEslSettings #eslExportForm > .input-group > .col-form-label,
     #wcEslSettings #eslAddForm .card-body > .input-group > .col-form-label {
-        min-height: 44px;
+        min-height: 0;
         padding-top: 0;
         padding-bottom: 0;
         display: block;
@@ -492,4 +492,31 @@ tr:has([id^="woocommerce_wc_esl_"]) > :is(th, td) { padding: 20px; }
 @media (min-width: 783px) and (max-width: 1000px) {
     .modal-esl form #content1 .form-box,
     .modal-esl form #content2 .form-box { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+#wcEslSettings #eslExportForm > .esl-export-heading {
+    grid-column: 1 / -1;
+    margin: 0 0 4px;
+    padding: 0 0 16px;
+    border-bottom: 1px solid var(--esl-border-soft);
+    color: var(--esl-text);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+#wcEslSettings #eslCarrierTabsWrap .col-form-label > label { margin: 0; }
+@media (min-width: 1600px) {
+    @supports (grid-template-rows: subgrid) {
+        #wcEslSettings #eslCarrierTabsWrap .tab-pane .form-group.row {
+            grid-row: span 2;
+            grid-template-rows: subgrid;
+            row-gap: 8px;
+            align-self: stretch;
+        }
+        #wcEslSettings #eslCarrierTabsWrap .tab-pane .form-group.row > .col-form-label {
+            align-self: end;
+            margin: 0;
+        }
+    }
 }

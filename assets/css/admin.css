@@ -593,7 +593,7 @@
 
 .wc-esl-settings .help-tip:hover p{
     display:block;
-    transform-origin: 100% 0%;
+    transform-origin: 0% 0%;
 
     -webkit-animation: wc-esl-help-fade-in 0.3s ease-in-out;
     animation: wc-esl-help-fade-in 0.3s ease-in-out;
@@ -609,7 +609,8 @@
     position: absolute;
     border-radius: 8px;
     box-shadow: 0 8px 20px -6px rgba(0, 0, 0, .35);
-    right: -4px;
+    left: 0;
+    right: auto;
     color: #FFF;
     font-size: 13px;
     line-height: 1.4;
@@ -623,7 +624,7 @@
     height: 0;
     border:6px solid transparent;
     border-bottom-color:#1E2021;
-    right:10px;
+    left: 6px;
     top:-12px;
 }
 
