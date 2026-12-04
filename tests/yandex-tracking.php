@@ -16,3 +16,8 @@ $raw['state']['tracking'] = '1089574844';
 check(UnloadingOrder::extractTrackCode(UnloadingOrder::normalizeTracking($raw, 'yandex'), 'yandex') === '1089574844');
 check(UnloadingOrder::normalizeTracking($raw, 'sdek') === $raw);
 echo "OK: Yandex uses track code without LO prefix, preserves URL and ID, never substitutes store number\n";
+
+// Точный формат успешного удаления: не превращаем строковый state в массив.
+$deleted = ['message' => 'Заказ удалён из системы транспортной компании', 'state' => 'deleted'];
+check(UnloadingOrder::normalizeTracking($deleted, 'yandex') === $deleted);
+echo "OK: Yandex delete response preserves scalar state without TypeError\n";

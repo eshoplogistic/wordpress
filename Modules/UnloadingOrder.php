@@ -581,6 +581,10 @@ class UnloadingOrder implements ModuleInterface
             return $resultGet;
         }
 
+        // Сохраняем ID созданной заявки до дополнительного запроса: таймаут
+        // или остановка PHP во время get не должны терять связь с заявкой ТК.
+        $this->saveShippingMethods($orderShippingId, $shippingMethods);
+
         // Остальные ТК: необязательный best-effort follow-up без отката — трек-номер
         // может прийти позже через периодический опрос статуса (Cron/UnloadingCron.php).
         sleep(3);
@@ -634,6 +638,13 @@ class UnloadingOrder implements ModuleInterface
     public static function normalizeTracking($status, $service)
     {
         if ($service === 'yandex' && is_array($status)) {
+            // delete возвращает state строкой ("deleted"), а не блоком трекинга.
+            // Такой ответ сохраняем без изменений: запись state.tracking в строку
+            // приводит к TypeError после уже выполненного удаления у перевозчика.
+            if ((isset($status['state']) && !is_array($status['state']))
+                || (isset($status['order']) && !is_array($status['order']))) {
+                return $status;
+            }
             // state.tracking может содержать URL маршрута. Номер берём из track_code,
             // а state.number — номер заказа магазина, его треком подменять нельзя.
             $trackCode = '';

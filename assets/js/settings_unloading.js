@@ -66,6 +66,47 @@ let EslConfirm = (function () {
     return { show: show };
 })();
 
+// Потеря ответа не означает, что перевозчик не выполнил операцию.
+function eslUnloadingRequestError() {
+    return 'Не удалось получить ответ сервера. Обновите страницу и проверьте состояние заявки перед повторной операцией.';
+}
+
+function eslUnloadingMessage(response) {
+    if (typeof response.msg === 'string' && response.msg) return response.msg;
+    if (typeof response.data === 'string' && response.data) return response.data;
+    return 'Не удалось выполнить операцию с заявкой.';
+}
+
+function eslSendUnloadingAction(params, onSuccess) {
+    const selector = '#woocommerce-order-esl-unloading';
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', wc_esl_shipping_global.ajaxUrl);
+    xhr.timeout = 60000;
+    xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+    const fail = function () {
+        PreloaderEsl.hide(selector);
+        PushEsl.addItem('error', eslUnloadingRequestError());
+    };
+    xhr.onerror = xhr.ontimeout = xhr.onabort = fail;
+    xhr.onload = function () {
+        PreloaderEsl.hide(selector);
+        let response;
+        try {
+            response = JSON.parse(xhr.responseText);
+        } catch (error) {
+            fail();
+            return;
+        }
+        if (xhr.status < 200 || xhr.status >= 300 || !response || typeof response.success !== 'boolean') {
+            fail();
+            return;
+        }
+        onSuccess(response);
+    };
+    PreloaderEsl.show(selector);
+    xhr.send(params);
+}
+
 function eslRun() {
 
     //modal
@@ -123,44 +164,26 @@ function eslRun() {
                 let order_id = document.getElementById("order_info_id").value
                 let order_type = document.getElementById("order_info_type").value
 
-                PreloaderEsl.show('#woocommerce-order-esl-unloading');
-                const xhr = new XMLHttpRequest()
-                xhr.open("POST", wc_esl_shipping_global.ajaxUrl);
-                let params = 'action=wc_esl_shipping_unloading_delete&order_id='+order_id+'&order_type='+order_type+'&esl_nonce='+wc_esl_shipping_global.eslNonce;
-                xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded')
-                xhr.send(params)
-                xhr.onload = () => {
-                    let obj = JSON.parse(xhr.responseText);
-                    PreloaderEsl.hide('#woocommerce-order-esl-unloading');
-                    PushEsl.addItem(obj.success ? 'success' : 'error', obj.msg);
-                    // Локальное состояние заявки на сервере сброшено — перезагружаем,
-                    // чтобы кнопки "Выгрузить"/"Удалить" сразу отразили новое состояние.
+                let params = 'action=wc_esl_shipping_unloading_delete&order_id='+order_id+'&order_type='+encodeURIComponent(order_type)+'&esl_nonce='+encodeURIComponent(wc_esl_shipping_global.eslNonce);
+                eslSendUnloadingAction(params, function (obj) {
+                    PushEsl.addItem(obj.success ? 'success' : 'error', eslUnloadingMessage(obj));
                     if (obj.success) {
                         window.location.reload();
                     }
-                }
+                });
             });
         },
         clickOnStatusUpdate: function (event) {
             let order_id = document.getElementById("order_info_id").value
             let order_type = document.getElementById("order_info_type").value
 
-            PreloaderEsl.show('#woocommerce-order-esl-unloading');
-            const xhr = new XMLHttpRequest()
-            xhr.open("POST", wc_esl_shipping_global.ajaxUrl);
-            let params = 'action=wc_esl_shipping_unloading_status_update&order_id='+order_id+'&order_type='+order_type+'&esl_nonce='+wc_esl_shipping_global.eslNonce;
-            xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded')
-            xhr.send(params)
-            xhr.onload = () => {
-                let obj = JSON.parse(xhr.responseText);
-                PreloaderEsl.hide('#woocommerce-order-esl-unloading');
-                PushEsl.addItem(obj.success ? 'success' : 'error', obj.data);
-                // Статус заказа изменился на сервере — перезагружаем страницу,
-                // чтобы карточка заказа отразила новый статус.
+            let params = 'action=wc_esl_shipping_unloading_status_update&order_id='+order_id+'&order_type='+encodeURIComponent(order_type)+'&esl_nonce='+encodeURIComponent(wc_esl_shipping_global.eslNonce);
+            eslSendUnloadingAction(params, function (obj) {
+                PushEsl.addItem(obj.success ? 'success' : 'error', eslUnloadingMessage(obj));
                 if (obj.success && obj.data === 'Статус обновлен') {
                     window.location.reload();
                 }
-            }
+            });
         },
         onCloseModal: function () {
         },
@@ -255,6 +278,14 @@ function eslGetOrderSumMismatch(formData) {
                     data : data
                 },
                 dataType: 'json',
+                timeout: 60000,
+                complete: function () {
+                    PreloaderEsl.hide('#unloading_form');
+                    PreloaderEsl.hide('#woocommerce-order-esl-unloading');
+                },
+                error: function () {
+                    PushEsl.addItem('error', eslUnloadingRequestError());
+                },
                 success: function( response ) {
                     PreloaderEsl.hide('#unloading_form');
 
@@ -262,7 +293,7 @@ function eslGetOrderSumMismatch(formData) {
                         document.getElementById("modal-esl").style.display = "none";
 
                     PreloaderEsl.hide('#woocommerce-order-esl-unloading');
-                    PushEsl.addItem(response.success === true ? 'success' : 'error', response.msg);
+                    PushEsl.addItem(response.success === true ? 'success' : 'error', eslUnloadingMessage(response));
 
                     // Заявка создана — перезагружаем, чтобы кнопки "Выгрузить"/"Удалить"
                     // и статус заявки сразу отразили новое состояние (как при удалении).

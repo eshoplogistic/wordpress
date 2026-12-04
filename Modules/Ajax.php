@@ -1288,11 +1288,24 @@ class Ajax implements ModuleInterface
 			$unloading->clearLocalShipment($order_id);
 		}
 
+		$message = '';
+		if ($isError) {
+			// API может вернуть подробности в errors или exception, а messages — пустым.
+			$details = $result['data'] ?? [];
+			$parts = [];
+			array_walk_recursive($details, static function ($value, $key) use (&$parts) {
+				if ($key !== 'status' && is_scalar($value) && trim((string) $value) !== '') {
+					$parts[] = (string) $value;
+				}
+			});
+			$message = implode('; ', array_unique($parts));
+		}
+
 		wp_send_json([
 			'success' => !$isError,
 			'data' => $result,
 			'msg' => $isError
-				? (isset($result['data']['messages']) ? esc_html($result['data']['messages']) : esc_html__("Ошибка при удалении заказа для выгрузки", 'eshoplogisticru'))
+				? esc_html($message !== '' ? $message : __("Ошибка при удалении заказа для выгрузки", 'eshoplogisticru'))
 				: esc_html__("Удаление заказа для выгрузки", 'eshoplogisticru')
 		]);
 	}
