@@ -4,7 +4,7 @@ Tags: shipping,eshoplogistic,delivery,woocommerce
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 3.1.68
+Stable tag: 3.2.03
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -94,6 +94,15 @@ This plugin connects to the eShopLogistic service to calculate shipping costs an
 5. **Google Fonts** (`fonts.googleapis.com`) — the same widget UI loads the "Roboto" web font (SIL Open Font License) from Google Fonts for its own styling. See [Google Fonts FAQ](https://developers.google.com/fonts/faq) and [Google Privacy Policy](https://policies.google.com/privacy).
 
 == Changelog ==
+
+= 3.2.03 =
+* Added delivery recalculation and delivery service selection in the order admin screen.
+* Added shipment package merging, terminal selection, and weight and dimension validation for order export.
+* Improved 5Post and Yandex Delivery export settings, payment handling, declared value, VAT, and tracking numbers.
+* Added a link to the order in the carrier dashboard and support for recalculating expired delivery quotes.
+* Updated the admin interface with city and terminal search, payment selection, additional service dialogs, and clearer field hints.
+* Added the cargo type field to sender settings and improved weight and dimension labels and export form validation.
+* Improved export request error handling and messages.
 
 = 3.1.68 =
 * Added sender city management and selection for shipping calculations and order export, including classic and block checkout.
