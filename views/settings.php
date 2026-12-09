@@ -1137,10 +1137,7 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
 							),
 							'postrf'   => array(
 								'label' => 'Почта России', 'take_payment' => true,
-								'fields' => array(
-									array( 'name' => 'sender-terminal-postrf', 'label' => 'Код терминала отгрузки', 'help' => $terminalHelp, 'type' => 'terminal' ),
-									array( 'name' => 'sender-company-postrf', 'label' => 'Название компании', 'help' => 'Название компании отправителя. Отображается в накладных.' ),
-								),
+								'fields' => array(),
 							),
 							'delline'  => array(
 								'label' => 'Деловые линии', 'take_payment' => false,
@@ -1250,7 +1247,7 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                              id="esl-carrier-tab-<?php echo esc_attr($carrierSlug); ?>" role="tabpanel" aria-labelledby="esl-carrier-tab-<?php echo esc_attr($carrierSlug); ?>-btn">
                                             <h3 class="esl-carrier-heading"><?php echo esc_html($carrierData['label']); ?></h3>
 
-											<?php if ( ! in_array( $carrierSlug, array( 'halva', 'fivepost' ), true ) ): $carrierPickUp = (string) ( $export_form[ 'default-pick-up-' . $carrierSlug ] ?? '' ); ?>
+										<?php if ( ! in_array( $carrierSlug, array( 'halva', 'fivepost', 'postrf' ), true ) ): $carrierPickUp = (string) ( $export_form[ 'default-pick-up-' . $carrierSlug ] ?? '' ); ?>
                                                 <div class="form-group row align-items-center mb-3">
                                                     <label for="" class="col-sm-5 col-form-label">
 														<?php esc_html_e( 'Способ доставки до терминала ТК по умолчанию', 'eshoplogisticru' ) ?>
