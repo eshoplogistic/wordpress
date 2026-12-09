@@ -9,6 +9,12 @@ use eshoplogistic\WCEshopLogistic\Http\WpHttpClient;
 
 class ExportFileds {
 
+	public const DPD_PRODUCE_TIMES = array(
+		'9-18' => '9-18',
+		'9-13' => '9-13',
+		'13-18' => '13-18',
+	);
+
 	public function sendExportFields($name){
 		$result = array();
 		if ( $name === 'sdek' ) {
@@ -223,9 +229,6 @@ class ExportFileds {
 
 		if ( $name === 'dpd' ) {
 			$result = array(
-				'receiver' => array(
-					'email' => ''
-				),
 				'order' => array(
 					'content' => '',
 					'costly' => '',
@@ -239,6 +242,8 @@ class ExportFileds {
 					'produce_date' => '',
 					'produce_time' => '',
 					'tariff' => '',
+					'take_payment' => '',
+					'delivery-custom-cost' => '',
 				),
 			);
 		}
@@ -737,19 +742,22 @@ class ExportFileds {
 			$selectedTariffCode = $tariffInfo['code'];
 			$selectedTariffLabel = $tariffInfo['name'];
 
+			$produceTime = (string) ( $exportFormSettings['delivery-produce-time-dpd'] ?? '' );
 			$result = array(
-				'receiver' => array(
-					'email||text||Адрес электронной почты' => ($exportFormSettings['receiver-email-dpd']) ?? ''
-				),
 				'order' => array(
-					'content||text||Содержимое отправления (что за товары)' => ($exportFormSettings['order-content-dpd']) ?? '',
+					'content||text||Характер груза' => ($exportFormSettings['order-content-dpd']) ?? '',
 					'costly||checkbox||Флаг «Ценный груз»' => ($exportFormSettings['order-costly-dpd'] ?? '') == 'on' ? 'checked' : '',
 				),
 				'delivery' => array(
 					'produce_date||date||Дата приёма груза' => $produce_date,
-					'produce_time||text||Интервал времени приёма груза (Пример: 9-18)' => ($exportFormSettings['delivery-produce-time-dpd']) ?? '',
+					'produce_time||select||Интервал времени передачи груза' => $this->selectOptions(
+						self::DPD_PRODUCE_TIMES,
+						self::DPD_PRODUCE_TIMES[ $produceTime ] ?? '9-18'
+					),
 					'tariffView||text||Тариф' => $selectedTariffLabel,
 					'tariff||dnone' => $selectedTariffCode,
+					'take_payment||checkbox||Взять оплату с получателя за доставку' => '',
+					'delivery-custom-cost||number||Сумма к взятию с получателя' => '',
 				),
 			);
 		}
@@ -918,10 +926,8 @@ class ExportFileds {
 				'order.payer'                          => 'sender-payer-baikal',
 			),
 			'dpd' => array(
-				'receiver.email'                      => 'receiver-email-dpd',
 				'order.content'                        => 'order-content-dpd',
 				'order.costly'                          => 'order-costly-dpd',
-				'delivery.produce_time'                 => 'delivery-produce-time-dpd',
 			),
 			'integral' => array(),
 		);

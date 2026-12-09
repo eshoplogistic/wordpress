@@ -949,7 +949,7 @@ class UnloadingOrder implements ModuleInterface
             $defaultFields['delivery']['vat_rate'] = $data['delivery-vat_rate'];
         }
 
-        // Опция «Взять оплату с получателя за доставку» (sdek/postrf/fivepost/yandex) — переопределяет стоимость доставки,
+        // Опция «Взять оплату с получателя за доставку» переопределяет стоимость доставки,
         // передаваемую в ТК, суммой, которую нужно получить с покупателя. Как в moj_sklad, применяется
         // только когда заказ отмечен предоплаченным (payment_type === 'already_paid') — именно для этого
         // сценария ("товар оплачен на сайте, но доставку курьер должен взять при получении") ТК и различает
@@ -959,6 +959,9 @@ class UnloadingOrder implements ModuleInterface
             $takePayment = !empty($data['delivery']['take_payment']);
             // В Яндекс.Доставке при оплате при получении доставка уже включена в оплату заказа.
             if ($deliveryId === 'yandex' && ($data['payment_type'] ?? '') === 'cash_on_receipt') {
+                $takePayment = false;
+            }
+            if ($deliveryId === 'dpd' && ($data['payment_type'] ?? '') !== 'already_paid') {
                 $takePayment = false;
             }
 
@@ -987,13 +990,11 @@ class UnloadingOrder implements ModuleInterface
             // delivery.take_payment — реальный флаг API ("Оплата с получателя: За доставку"),
             // а не только служебный признак формы: без него, например, 5POST регистрирует
             // предоплаченный заказ с нулевой суммой к оплате, игнорируя delivery.cost.
-            // Передаём для всех служб, у которых флаг объявлен в sendExportFields()
-            // (sdek/postrf/fivepost/yandex), как в moj_sklad. Раньше он вырезался вместе
-            // со служебным delivery-custom-cost и долетал до ТК только у СДЭК.
+            // Передаём для всех служб, у которых флаг объявлен в sendExportFields().
             $takePaymentFields = (new ExportFileds())->sendExportFields($deliveryId);
             if (isset($takePaymentFields['delivery']) && array_key_exists('take_payment', $takePaymentFields['delivery'])) {
-                // МС сериализует чекбоксы строкой "1"; сохраняем тот же тип для 5Post и Яндекс.Доставки.
-                if (in_array($deliveryId, array('fivepost', 'yandex'), true)) {
+                // МС сериализует включённые чекбоксы строкой "1".
+                if (in_array($deliveryId, array('fivepost', 'yandex', 'dpd'), true)) {
                     if ($takePayment) {
                         $defaultFields['delivery']['take_payment'] = '1';
                     }

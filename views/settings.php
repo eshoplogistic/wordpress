@@ -3,6 +3,7 @@
 use eshoplogistic\WCEshopLogistic\Helpers\SenderCities;
 
 use eshoplogistic\WCEshopLogistic\Api\EshopLogisticApi;
+use eshoplogistic\WCEshopLogistic\Classes\Shipping\ExportFileds;
 use eshoplogistic\WCEshopLogistic\DB\OptionsRepository;
 use eshoplogistic\WCEshopLogistic\Http\WpHttpClient;
 use eshoplogistic\WCEshopLogistic\Modules\UnloadingOrder;
@@ -1195,9 +1196,12 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
 								),
 							),
 							'dpd'      => array(
-								'label' => 'DPD', 'take_payment' => false,
+								'label' => 'DPD', 'take_payment' => true,
 								'fields' => array(
-									array( 'name' => 'sender-company-dpd', 'label' => 'Название компании', 'help' => 'Название компании отправителя. Отображается в накладных.' ),
+									array( 'name' => 'sender-terminal-dpd', 'label' => 'Код терминала отгрузки', 'help' => $terminalHelp, 'type' => 'terminal' ),
+									array( 'name' => 'sender-email-dpd', 'label' => 'E-mail отправителя', 'default' => $export_form['receiver-email-dpd'] ?? '' ),
+									array( 'name' => 'sender-company-dpd', 'label' => 'Наименование компании отправителя', 'help' => 'Название компании отправителя. Отображается в накладных.' ),
+									array( 'name' => 'delivery-produce-time-dpd', 'label' => 'Интервал времени передачи груза по умолчанию', 'type' => 'select', 'values' => array( '' => '-- Брать из общих настроек --' ) + ExportFileds::DPD_PRODUCE_TIMES ),
 								),
 							),
 							'integral' => array(
@@ -1286,7 +1290,7 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                                     </label>
                                                     <div class="col-sm-5">
 														<?php
-														$carrierFieldValue = $export_form[ $carrierField['name'] ] ?? '';
+														$carrierFieldValue = $export_form[ $carrierField['name'] ] ?? $carrierField['default'] ?? '';
 														$carrierFieldType = $carrierField['type'] ?? 'text';
 														?>
 														<?php if ( $carrierFieldType === 'terminal' ): ?>

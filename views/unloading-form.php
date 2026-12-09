@@ -425,9 +425,17 @@ foreach ( (array) $wc_esl_placesItems as $wc_esl_placeRow ) {
                                        value="<?php echo ( isset( $wc_esl_exportFormSettings['sender-phone'] ) ) ? esc_attr($wc_esl_exportFormSettings['sender-phone']) : '' ?>">
                             </div>
                             <div class="form-field">
-                                <label class="label" for="sender-email">Электронная почта:</label>
+                                <?php
+                                $wc_esl_isDpd = $wc_esl_typeMethod['name'] === 'dpd';
+                                $wc_esl_senderEmail = $wc_esl_exportFormSettings['sender-email'] ?? '';
+                                if ($wc_esl_isDpd) {
+                                    $wc_esl_dpdSenderEmail = $wc_esl_exportFormSettings['sender-email-dpd'] ?? $wc_esl_exportFormSettings['receiver-email-dpd'] ?? '';
+                                    $wc_esl_senderEmail = $wc_esl_dpdSenderEmail !== '' ? $wc_esl_dpdSenderEmail : $wc_esl_senderEmail;
+                                }
+                                ?>
+                                <label class="label" for="sender-email"><?php echo esc_html($wc_esl_isDpd ? 'E-mail отправителя:' : 'Электронная почта:'); ?></label>
                                 <input class="form-value" id="sender-email" name="sender-email" type="text"
-                                       value="<?php echo ( isset( $wc_esl_exportFormSettings['sender-email'] ) ) ? esc_attr($wc_esl_exportFormSettings['sender-email']) : '' ?>">
+                                       value="<?php echo esc_attr($wc_esl_senderEmail); ?>">
                             </div>
                             <?php if ( $wc_esl_typeMethod['name'] === 'fivepost' ): ?>
                                 <input type="hidden" name="pick_up" form="unloading_form" value="1">
