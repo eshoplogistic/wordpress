@@ -34,6 +34,16 @@ if ( ! defined( 'ABSPATH' ) ) {
         }
     }
 
+    if ($wc_esl_typeDelivery === 'delline') {
+        if ($wc_esl_nameArr === 'receiver[identity]') {
+            $wc_esl_styleForm .= $wc_esl_name === 'type' ? ' esl-delline-receiver-legal' : ' esl-delline-receiver-individual';
+            $wc_esl_wrapperHidden = $wc_esl_name === 'type';
+        } elseif ($wc_esl_nameArr === 'receiver[requisites]') {
+            $wc_esl_styleForm .= ' esl-delline-receiver-organization';
+            $wc_esl_wrapperHidden = true;
+        }
+    }
+
     if($wc_esl_typeDelivery === 'pecom'){
         if(($wc_esl_nameArr === 'sender[identity]' && $wc_esl_name !== 'type') || $wc_esl_nameArr === 'sender')
             $wc_esl_styleForm .= ' esl-pecom-sender-identity';
@@ -126,7 +136,7 @@ if ( ! defined( 'ABSPATH' ) ) {
         <?php endif; ?>
         <?php if ( $wc_esl_type === 'select' ): ?>
             <select id="<?php echo esc_attr($wc_esl_fieldId); ?>" name="<?php echo esc_attr($wc_esl_nameArr)?>[<?php echo esc_attr($wc_esl_name) ?>]" form="unloading_form"
-                    class="form-value">
+                    class="form-value" <?php echo $wc_esl_wrapperHidden ? 'disabled' : ''; ?>>
                 <?php foreach ( $wc_esl_value as $wc_esl_k => $wc_esl_v ):?>
                     <?php if(is_array($wc_esl_v) && isset($wc_esl_v['text'])): ?>
                         <option value="<?php echo esc_attr($wc_esl_k) ?>" <?php echo !empty($wc_esl_v['selected']) ? 'selected' : '' ?>><?php echo esc_html($wc_esl_v['text']) ?></option>

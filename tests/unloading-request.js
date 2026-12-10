@@ -52,3 +52,28 @@ for (const [type, showsPassport, showsInn] of [['', false, false], ['1', true, f
     assert.strictEqual(innField.input.disabled, !showsInn);
 }
 console.log('OK: Baikal recipient type controls visibility and submission of passport and INN fields');
+
+const dellineFields = Object.fromEntries(
+    ['individual', 'organization', 'legal'].map(group => [
+        '.esl-delline-receiver-' + group,
+        {input: {}, querySelector() { return this.input; }}
+    ])
+);
+const dellineForm = {
+    elements: {delivery_id: {value: 'delline'}},
+    querySelectorAll(selector) { return [dellineFields[selector]]; }
+};
+for (const [type, visibleGroups] of [
+    ['1', ['individual']],
+    ['2', ['organization']],
+    ['3', ['organization', 'legal']],
+    ['1', ['individual']]
+]) {
+    context.eslSyncDellineReceiverType({value: type, form: dellineForm});
+    for (const [selector, field] of Object.entries(dellineFields)) {
+        const visible = visibleGroups.some(group => selector === '.esl-delline-receiver-' + group);
+        assert.strictEqual(field.hidden, !visible);
+        assert.strictEqual(field.input.disabled, !visible);
+    }
+}
+console.log('OK: Delline recipient type controls documents, INN and legal form');

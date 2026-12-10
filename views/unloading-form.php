@@ -36,12 +36,16 @@ if ($wc_esl_senderCity && mb_strtolower(trim($wc_esl_exportFormSettings['sender-
 $wc_esl_fieldDelivery      = isset( $wc_esl_fieldDelivery ) ? $wc_esl_fieldDelivery : array();
 $wc_esl_isPecom = ($wc_esl_typeMethod['name'] ?? '') === 'pecom';
 $wc_esl_isBaikal = ($wc_esl_typeMethod['name'] ?? '') === 'baikal';
+$wc_esl_isDelline = ($wc_esl_typeMethod['name'] ?? '') === 'delline';
 $wc_esl_senderFields = array();
 if ($wc_esl_isPecom || $wc_esl_isBaikal) {
     $wc_esl_senderFields = array_intersect_key(
         $wc_esl_fieldDelivery,
         array_flip(array('sender', 'sender[identity]', 'sender[requisites]', 'delivery[location_from]', 'delivery[location_from][pick_up_data]'))
     );
+}
+if ($wc_esl_isDelline) {
+    $wc_esl_senderFields = array_intersect_key($wc_esl_fieldDelivery, array('sender[counteragent]' => true));
 }
 $wc_esl_orderShippingId    = isset( $wc_esl_orderShippingId ) ? $wc_esl_orderShippingId : '';
 $wc_esl_infoApi            = isset( $wc_esl_infoApi ) ? $wc_esl_infoApi : '';
@@ -284,7 +288,7 @@ foreach ( (array) $wc_esl_placesItems as $wc_esl_placeRow ) {
                             <?php if ($wc_esl_showComment): ?>
                             <div class="form-field form-field-full<?php echo $wc_esl_commentDoorOnly ? ' esl-door-only' : ''; ?>">
                                 <label class="label" for="comment">Комментарий:</label>
-                                <textarea class="form-value" id="comment" name="comment"></textarea>
+                                <textarea class="form-value" id="comment" name="comment"><?php echo esc_textarea($wc_esl_isDelline ? ($wc_esl_exportFormSettings['order-comment-delline'] ?? '') : ''); ?></textarea>
                             </div>
                             <?php endif; ?>
                         </div>
@@ -298,6 +302,7 @@ foreach ( (array) $wc_esl_placesItems as $wc_esl_placeRow ) {
                                 <label class="label" for="sender-custom-order-id">Номер заказа для ТК:</label>
                                 <input class="form-value" id="sender-custom-order-id" name="sender-custom-order-id" type="text" value="<?php echo esc_attr( $wc_esl_orderNumber ) ?>">
                             </div>
+                            <?php if (!$wc_esl_isDelline): ?>
                             <div class="form-field">
                                 <label class="label" for="sender-name">Имя:</label>
                                 <input class="form-value" id="sender-name" name="sender-name" type="text"
@@ -308,6 +313,7 @@ foreach ( (array) $wc_esl_placesItems as $wc_esl_placeRow ) {
                                 <input class="form-value" id="sender-phone" name="sender-phone" type="text"
                                        value="<?php echo ( isset( $wc_esl_exportFormSettings['sender-phone'] ) ) ? esc_attr($wc_esl_exportFormSettings['sender-phone']) : '' ?>">
                             </div>
+                            <?php endif; ?>
                             <div class="form-field">
                                 <?php
                                 $wc_esl_isDpd = $wc_esl_typeMethod['name'] === 'dpd';

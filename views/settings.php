@@ -1113,6 +1113,22 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
 						// take_payment => true — служба поддерживает опцию "взять оплату с получателя" (Этап 3).
 						// fields — специфичные для службы поля адреса отправителя (были перенесены сюда из общего списка).
 						$terminalHelp = 'Код терминала в случае самостоятельной доставки на терминал транспортной компании. Узнайте у своего менеджера.';
+						$dellineRequesters = array( '' => '-- Брать из общих настроек --' );
+						$dellineCounterparties = $eshopLogisticApi->apiServiceCounterparties( 'delline', 'counterparties' );
+						$dellineCounterpartyData = $dellineCounterparties->hasErrors() ? array() : $dellineCounterparties->data();
+						foreach ( (array) ( $dellineCounterpartyData['counterparties'] ?? $dellineCounterpartyData ) as $counterparty ) {
+							if ( isset( $counterparty['uid'], $counterparty['name'] ) && is_string( $counterparty['uid'] ) && $counterparty['uid'] !== '' && is_string( $counterparty['name'] ) ) {
+								$dellineRequesters[ $counterparty['uid'] ] = $counterparty['name'];
+							}
+						}
+						$dellineRequesterHelp = 'Выберите заказчика из списка контрагентов, доступных по учётным данным Деловых Линий.';
+						if ( count( $dellineRequesters ) === 1 ) {
+							$dellineRequesterHelp = 'Список заказчиков недоступен. Проверьте учётные данные Деловых Линий в кабинете eShopLogistic.';
+						}
+						$dellineSavedRequester = $export_form['sender-uid-delline'] ?? '';
+						if ( ! isset( $dellineRequesters[ $dellineSavedRequester ] ) ) {
+							$dellineRequesters[ $dellineSavedRequester ] = 'Сохранённый заказчик (' . $dellineSavedRequester . ')';
+						}
 						$carrierTabs = array(
 							'sdek'     => array(
 								'label' => 'СДЭК', 'take_payment' => true,
@@ -1145,10 +1161,15 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
 								'fields' => array(
 									array( 'name' => 'sender-terminal-delline', 'label' => 'Код терминала отгрузки', 'help' => $terminalHelp, 'type' => 'terminal' ),
 									array( 'name' => 'sender-freight-type', 'label' => 'Характер груза', 'type' => 'freight' ),
-									array( 'name' => 'sender-counter-delline', 'label' => 'Отправитель (ID контрагента)', 'help' => 'Значение ID контрагента из адресной книги в личном кабинете на сайте ДЛ. Игнорируется при отсутствии полного доступа к контрагентам; иначе - обязателен. Значение можно получить в адресной строке браузера при переходе к нужному контрагенту.' ),
 									array( 'name' => 'sender-time-from-delline', 'label' => 'Время забора груза c', 'type' => 'time' ),
 									array( 'name' => 'sender-time-to-delline', 'label' => 'Время забора груза до', 'type' => 'time' ),
-									array( 'name' => 'sender-company-delline', 'label' => 'Название компании', 'help' => 'Название компании отправителя. Отображается в накладных.' ),
+									array( 'name' => 'sender-company-delline', 'label' => 'Наименование компании', 'help' => 'Наименование компании отправителя для накладных.' ),
+									array( 'name' => 'sender-uid-delline', 'label' => 'Заказчик перевозки', 'help' => $dellineRequesterHelp, 'type' => 'select', 'values' => $dellineRequesters ),
+									array( 'label' => 'Данные организации-отправителя', 'type' => 'heading' ),
+									array( 'name' => 'sender-counteragent-from-delline', 'label' => 'Правовая форма (ОПФ)', 'type' => 'select', 'values' => ExportFileds::DELLINE_SENDER_FORMS, 'default' => ExportFileds::DELLINE_DEFAULT_SENDER_FORM ),
+									array( 'name' => 'sender-counteragent-name-delline', 'label' => 'Наименование организации' ),
+									array( 'name' => 'sender-counteragent-inn-delline', 'label' => 'ИНН организации' ),
+									array( 'name' => 'order-comment-delline', 'label' => 'Комментарий', 'type' => 'textarea' ),
 								),
 							),
 							'pecom'    => array(
@@ -1267,6 +1288,10 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
 											<?php endif; ?>
 
 											<?php foreach ( $carrierData['fields'] as $carrierField ):
+												if ( ($carrierField['type'] ?? '') === 'heading' ) {
+													echo '<h4 class="esl-carrier-heading">' . esc_html( $carrierField['label'] ) . '</h4>';
+													continue;
+												}
 												// Показ/скрытие полей по умолчанию (см. ExportFileds::tabVisibilityRules() —
 												// тот же приём для полей, которые рендерятся не там, а здесь, потому что
 												// это старые EXIST-DUP-поля вкладки, а не поля из общего рендерера).
@@ -1365,47 +1390,6 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                                     </div>
                                                 </div>
 											<?php endforeach; ?>
-
-											<?php if ( $carrierSlug === 'delline' ):
-												// Заказчик перевозки (ДЛ) — список контрагентов запрашивается через API; при ошибке — обычное текстовое поле.
-												$sender_uid = $export_form['sender-uid-delline'] ?? '';
-												$counterparties = $eshopLogisticApi->apiServiceCounterparties( 'delline' );
-												$counterparties = $counterparties->hasErrors() ? array() : $counterparties->data();
-												?>
-                                                <div class="form-group row align-items-center mb-3">
-                                                    <label for="" class="col-sm-5 col-form-label">
-														<?php esc_html_e( 'Заказчик перевозки (Деловые линии)', 'eshoplogisticru' ) ?>
-                                                        <label>
-                                                            <div class="help-tip">
-                                                                <p>
-                                                                    Значение UID контрагента из списка контрагентов в личном кабинете на сайте ДЛ.
-                                                                    Игнорируется при отсутствии полного доступа к контрагентам; иначе - обязателен.
-                                                                </p>
-                                                            </div>
-                                                        </label>
-                                                    </label>
-                                                    <div class="col-sm-5">
-														<?php if ( isset( $counterparties['counterparties'] ) ): ?>
-                                                            <select id="senderUidDelline" name="sender-uid-delline" form="eslExportForm" class="form-control">
-																<?php foreach ( $counterparties['counterparties'] as $counterpartyKey => $counterpartyValue ): ?>
-                                                                    <option value="<?php echo esc_attr($counterpartyValue['uid']); ?>" <?php echo esc_attr( $sender_uid == $counterpartyValue['uid'] ? 'selected' : '' ); ?>>
-																			<?php echo esc_html($counterpartyValue['name']) ?>
-                                                                    </option>
-																<?php endforeach; ?>
-                                                            </select>
-														<?php else: ?>
-                                                            <input
-                                                                    type="text"
-                                                                    class="form-control"
-                                                                    form="eslExportForm"
-                                                                    placeholder="<?php esc_html_e( 'UID', 'eshoplogisticru' ) ?>"
-                                                                    name="sender-uid-delline"
-                                                                    value="<?php echo esc_attr( $sender_uid ) ?>"
-                                                            />
-														<?php endif; ?>
-                                                    </div>
-                                                </div>
-											<?php endif; ?>
 
                                             <div class="form-group row align-items-center mb-3">
                                                 <label for="" class="col-sm-5 col-form-label">

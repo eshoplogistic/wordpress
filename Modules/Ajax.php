@@ -390,15 +390,16 @@ class Ajax implements ModuleInterface
 			return;
 		}
 
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized via sanitize_array method
-		$exportFrom = !empty($_POST['export_form']) ? $this->sanitize_array(wp_unslash($_POST['export_form'])) : [];
-		$exportFrom = stripslashes(html_entity_decode($exportFrom));
-		$exportFrom = json_decode($exportFrom, true);
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Values are sanitized after decoding JSON.
+		$exportForm = isset($_POST['export_form']) && is_string($_POST['export_form']) ? json_decode(wp_unslash($_POST['export_form']), true) : null;
 		$result = array();
 
-		foreach ($exportFrom as $value) {
-			if (isset($value['name']))
-				$result[$value['name']] = $value['value'];
+		foreach ((array) $exportForm as $field) {
+			if (!isset($field['name'], $field['value']) || !is_string($field['name']) || !is_string($field['value'])) {
+				continue;
+			}
+			$name = sanitize_key($field['name']);
+			$result[$name] = sanitize_textarea_field($field['value']);
 		}
 
 		$optionsController = new OptionsController();
@@ -1232,7 +1233,13 @@ class Ajax implements ModuleInterface
 
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Decoded and sanitized below.
 		$data = isset($_POST['data']) && is_string($_POST['data']) ? json_decode(wp_unslash($_POST['data']), true) : null;
+		$dellineComment = ($data['delivery_id'] ?? '') === 'delline' && is_string($data['comment'] ?? null)
+			? sanitize_textarea_field($data['comment'])
+			: null;
 		$data = is_array($data) ? $this->sanitize_array($data) : array();
+		if ($dellineComment !== null) {
+			$data['comment'] = $dellineComment;
+		}
 
 		$unloading = new UnloadingOrder();
 		$resultParams = $unloading->params_delivery_init($data);

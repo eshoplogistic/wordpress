@@ -15,6 +15,20 @@ class ExportFileds {
 		'13-18' => '13-18',
 	);
 
+	public const DELLINE_DEFAULT_SENDER_FORM = '0x92ee03691f25a9fe4be9910cd87ca9ca';
+	public const DELLINE_SENDER_FORMS = array(
+		'' => '- Не выбрано -',
+		self::DELLINE_DEFAULT_SENDER_FORM => 'ООО',
+		'0xaa9042fea4fa169d4d021c6941f2090f' => 'ИП',
+		'0x8390b2048d37e0154b845fb22793e865' => 'ОАО',
+		'0xae7b742e5861514f4f5729fa97b77a42' => 'ЗАО',
+		'0x81318eb6f150096b494a15ff66c37823' => 'МУ',
+		'0x80958580c73df96f4c677eefef87422c' => 'ГК',
+		'0x81ab99926ac959594af2f6f0a77b7353' => 'ОФ',
+		'0x83180c1320f58a344588220de53696e7' => 'ТОО',
+		'0xaba390e912918cea417d5be67b8d492a' => 'АО',
+	);
+
 	public function sendExportFields($name){
 		$result = array();
 		if ( $name === 'sdek' ) {
@@ -37,11 +51,23 @@ class ExportFileds {
 		if ( $name === 'delline' ) {
 			$result = array(
 				'sender'   => array(
-					'requester'    => '',
-					'counterparty' => '',
+					'counteragent' => array(
+						'form' => '',
+						'name' => '',
+						'inn' => '',
+						'contact' => '',
+						'phone' => '',
+					),
 				),
 				'receiver' => array(
 					'legal' => '',
+					'identity' => array(
+						'type' => '',
+						'document_type' => '',
+						'passport_series' => '',
+						'passport_number' => '',
+					),
+					'requisites' => array('inn' => ''),
 				),
 				'order'    => array(
 					'accept' => '',
@@ -412,17 +438,32 @@ class ExportFileds {
 			}
 
 			$result = array(
-				'sender'   => array(
-					'requester||text||Заказчик перевозки'    => ($exportFormSettings['sender-uid-delline'])??'',
-					'counterparty||text||Отправитель' => ($exportFormSettings['sender-counter-delline'])??'',
+				'sender[counteragent]' => array(
+					'form||select||ОПФ организации' => $this->selectOptions(self::DELLINE_SENDER_FORMS, $exportFormSettings['sender-counteragent-from-delline'] ?? self::DELLINE_DEFAULT_SENDER_FORM),
+					'name||text||Наименование организации' => $exportFormSettings['sender-counteragent-name-delline'] ?? '',
+					'inn||text||ИНН организации' => $exportFormSettings['sender-counteragent-inn-delline'] ?? '',
+					'contact||text||Имя контактного лица' => $exportFormSettings['sender-name'] ?? '',
+					'phone||text||Телефон контактного лица' => $exportFormSettings['sender-phone'] ?? '',
 				),
 				'receiver' => array(
 					'legal||select||Тип получателя' => $this->selectOptions( array(
 						1 => 'Физическое лицо',
 						3 => 'Юридическое лицо',
 						2 => 'ИП',
-					), $exportFormSettings['receiver-legal-delline'] ?? '' ),
-					'type||select||ОПФ получателя (для юр.лиц)' => $this->selectOptions( $opfDelline, $exportFormSettings['receiver-type-delline'] ?? '' ),
+					), 1 ),
+				),
+				'receiver[identity]' => array(
+					'type||select||ОПФ получателя' => $this->selectOptions( $opfDelline, 0 ),
+					'document_type||select||Тип документа' => array(
+						'passport' => 'Паспорт',
+						'drivingLicence' => 'Водительские права',
+						'foreignPassport' => 'Заграничный паспорт',
+					),
+					'passport_series||text||Серия документа' => '',
+					'passport_number||text||Номер документа' => '',
+				),
+				'receiver[requisites]' => array(
+					'inn||text||ИНН получателя' => '',
 				),
 				'order'    => array(
 					'freight_type||dnone' => ($exportFormSettings['sender-freight-type']) ?? '',
@@ -430,7 +471,7 @@ class ExportFileds {
 						0 => 'Нет',
 						1 => 'Да',
 					), $exportFormSettings['order-accept-delline'] ?? '' ),
-					'payer||select||Плательщик' => $this->selectOptions( array(
+					'payer||select||Плательщик за доставку' => $this->selectOptions( array(
 						'sender' => 'Отправитель',
 						'receiver' => 'Получатель',
 						'third' => 'Заказчик перевозки',
@@ -870,8 +911,6 @@ class ExportFileds {
 				'receiver[identity].type'              => 'receiver-type-sdek',
 			),
 			'delline' => array(
-				'receiver.legal'                      => 'receiver-legal-delline',
-				'receiver.type'                       => 'receiver-type-delline',
 				'order.accept'                         => 'order-accept-delline',
 				'order.payer'                          => 'order-payer-delline',
 				'delivery.mode'                        => 'delivery-mode-delline',

@@ -901,6 +901,12 @@ class UnloadingOrder implements ModuleInterface
             $data['pick_up'] = '1';
         }
 
+        if ($deliveryId === 'delline') {
+            $data['sender-name'] = $data['sender']['counteragent']['contact'] ?? $data['sender-name'] ?? $exportFormSettings['sender-name'] ?? '';
+            $data['sender-phone'] = $data['sender']['counteragent']['phone'] ?? $data['sender-phone'] ?? $exportFormSettings['sender-phone'] ?? '';
+            $data['comment'] = $data['comment'] ?? $exportFormSettings['order-comment-delline'] ?? '';
+        }
+
         $defaultFields = array(
             'key' => $apiKey, //Ключ доступа
             'action' => 'create', //Значение: create
@@ -1113,6 +1119,49 @@ class UnloadingOrder implements ModuleInterface
             if (isset($data[$key])) {
                 $defaultFields[$key] = $shippingHelper->mergeDeep($defaultFields[$key], $data[$key]);
             }
+        }
+
+        if ($deliveryId === 'delline') {
+            $sender = $defaultFields['sender'];
+            unset($sender['counterparty'], $sender['requester']);
+            if (!empty($exportFormSettings['sender-uid-delline'])) {
+                $sender['requester'] = $exportFormSettings['sender-uid-delline'];
+            }
+
+            $counteragentDefaults = array(
+                'form' => $exportFormSettings['sender-counteragent-from-delline'] ?? ExportFileds::DELLINE_DEFAULT_SENDER_FORM,
+                'name' => $exportFormSettings['sender-counteragent-name-delline'] ?? '',
+                'inn' => $exportFormSettings['sender-counteragent-inn-delline'] ?? '',
+                'contact' => $exportFormSettings['sender-name'] ?? '',
+                'phone' => $exportFormSettings['sender-phone'] ?? '',
+            );
+            $counteragent = array_replace($counteragentDefaults, array_intersect_key((array) ($sender['counteragent'] ?? array()), $counteragentDefaults));
+            $counteragent['contact'] = $data['sender-name'];
+            $counteragent['phone'] = $data['sender-phone'];
+            unset($sender['counteragent']);
+            if ($counteragent['name'] !== '' || $counteragent['inn'] !== '') {
+                $sender['counteragent'] = $counteragent;
+            }
+            if (($defaultFields['order']['payer'] ?? '') === 'third' && ($counteragentDefaults['name'] !== '' || $counteragentDefaults['inn'] !== '')) {
+                $defaultFields['third'] = $counteragentDefaults;
+            }
+            $defaultFields['sender'] = $sender;
+
+            $receiver = $defaultFields['receiver'];
+            $legal = (string) ($receiver['legal'] ?? '1');
+            $identity = (array) ($receiver['identity'] ?? array());
+            $opf = $identity['type'] ?? $receiver['type'] ?? '';
+            unset($receiver['type']);
+            $receiver['legal'] = $legal;
+            if ($legal === '1') {
+                unset($receiver['requisites']);
+                $receiver['identity'] = array('type' => $legal) + array_intersect_key($identity, array_flip(array(
+                    'document_type', 'passport_series', 'passport_number',
+                )));
+            } else {
+                $receiver['identity'] = array('type' => $legal === '3' && !empty($opf) ? $opf : $legal);
+            }
+            $defaultFields['receiver'] = $receiver;
         }
 
         if ($deliveryId === 'baikal') {

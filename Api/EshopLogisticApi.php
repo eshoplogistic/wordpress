@@ -336,13 +336,16 @@ class EshopLogisticApi
 
 	/**
 	 * @param string $service
-	 *
+	 * @param string $mode
 	 * @return ApiResponseInterface
 	 */
-	public function apiServiceCounterparties($service = '')
+	public function apiServiceCounterparties($service = '', $mode = '')
 	{
 		$this->generateApiUrl('service/counterparties');
 		$data['service'] = $service;
+		if ($mode !== '') {
+			$data['mode'] = $mode;
+		}
 
 		return $this->sendLoadRequest($data);
 	}

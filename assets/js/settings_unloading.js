@@ -538,7 +538,7 @@ window.addEventListener('load', function () {
     document.querySelectorAll('#unloading_form select[name="pick_up"]').forEach(eslSyncPickUpToggle);
 });
 
-function eslTogglePecomFields(form, selector, visible) {
+function eslToggleUnloadingFields(form, selector, visible) {
     form.querySelectorAll(selector).forEach(function (field) {
         field.hidden = !visible;
         field.querySelector('.form-value').disabled = !visible;
@@ -551,11 +551,11 @@ function eslSyncPecomFields(form) {
     const smsIssuance = form.elements['delivery[simplified_issuance]'];
     const receiverIsIndividual = receiverType === '3';
 
-    eslTogglePecomFields(form, '.esl-pecom-sender-identity', senderType !== '3');
-    eslTogglePecomFields(form, '.esl-pecom-sender-requisites', senderType === '3');
-    eslTogglePecomFields(form, '.esl-pecom-receiver-person', receiverIsIndividual);
-    eslTogglePecomFields(form, '.esl-pecom-receiver-org', !receiverIsIndividual);
-    eslTogglePecomFields(form, '.esl-pecom-receiver-identity', receiverIsIndividual && !smsIssuance.checked);
+    eslToggleUnloadingFields(form, '.esl-pecom-sender-identity', senderType !== '3');
+    eslToggleUnloadingFields(form, '.esl-pecom-sender-requisites', senderType === '3');
+    eslToggleUnloadingFields(form, '.esl-pecom-receiver-person', receiverIsIndividual);
+    eslToggleUnloadingFields(form, '.esl-pecom-receiver-org', !receiverIsIndividual);
+    eslToggleUnloadingFields(form, '.esl-pecom-receiver-identity', receiverIsIndividual && !smsIssuance.checked);
 }
 
 document.addEventListener('change', function (event) {
@@ -571,6 +571,26 @@ jQuery(function () {
     if (form && form.elements.delivery_id.value === 'pecom') {
         eslSyncPecomFields(form);
     }
+});
+
+function eslSyncDellineReceiverType(select) {
+    const form = select.form;
+    if (form.elements.delivery_id.value !== 'delline') {
+        return;
+    }
+    eslToggleUnloadingFields(form, '.esl-delline-receiver-individual', select.value === '1');
+    eslToggleUnloadingFields(form, '.esl-delline-receiver-organization', select.value === '2' || select.value === '3');
+    eslToggleUnloadingFields(form, '.esl-delline-receiver-legal', select.value === '3');
+}
+
+document.addEventListener('change', function (event) {
+    if (event.target.matches('#unloading_form select[name="receiver[legal]"]')) {
+        eslSyncDellineReceiverType(event.target);
+    }
+});
+
+jQuery(function () {
+    document.querySelectorAll('#unloading_form select[name="receiver[legal]"]').forEach(eslSyncDellineReceiverType);
 });
 
 // Байкал Сервис: тип отправителя определяет, нужны ли реквизиты организации (ОПФ/название/
