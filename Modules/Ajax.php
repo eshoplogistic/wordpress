@@ -1230,8 +1230,9 @@ class Ajax implements ModuleInterface
 			return;
 		}
 
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized via sanitize_array method
-		$data = isset($_POST['data']) ? $this->sanitize_array(wp_unslash($_POST['data'])) : null;
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Decoded and sanitized below.
+		$data = isset($_POST['data']) && is_string($_POST['data']) ? json_decode(wp_unslash($_POST['data']), true) : null;
+		$data = is_array($data) ? $this->sanitize_array($data) : array();
 
 		$unloading = new UnloadingOrder();
 		$resultParams = $unloading->params_delivery_init($data);

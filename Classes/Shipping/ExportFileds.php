@@ -125,14 +125,15 @@ class ExportFileds {
 		if( $name === 'pecom'){
 			$result = array(
 				'sender' => array(
+					'name' => '',
+					'last_name' => '',
+					'patronymic' => '',
 					'identity' => array(
 						'type' => '',
 						'series' => '',
 						'number' => '',
 						'date' => '',
-						'first_name' => '',
-						'last_name' => '',
-						'patronymic' => '',
+						'document_type' => '',
 					),
 					'requisites' => array(
 						'name' => '',
@@ -140,8 +141,10 @@ class ExportFileds {
 					),
 				),
 				'receiver' => array(
+					'last_name' => '',
 					'identity' => array(
 						'type' => '',
+						'document_type' => '',
 						'passport_series' => '',
 						'passport_number' => '',
 						'passport_date_of_issue' => '',
@@ -150,7 +153,6 @@ class ExportFileds {
 					),
 					'requisites' => array(
 						'inn' => '',
-						'kpp' => '',
 					),
 				),
 				'order' => array(
@@ -158,6 +160,7 @@ class ExportFileds {
 				),
 				'delivery'   => array(
 					'produce_date' => '',
+					'simplified_issuance' => '',
 				),
 			);
 		}
@@ -540,81 +543,82 @@ class ExportFileds {
 		}
 
 		if ( $name === 'pecom' ) {
-			$date = new DateTime();
-			$date->modify('+1 day');
-			$produce_date = $date->format('Y-m-d');
-
 			$optionsRepository = new OptionsRepository();
 			$exportFormSettings = $optionsRepository->getOption('wc_esl_shipping_export_form');
 
+			$entityTypes = array(
+				1 => 'Юридическое лицо',
+				2 => 'Индивидуальный предприниматель',
+				3 => 'Физическое лицо',
+			);
+			$senderDocuments = array(
+				'passport' => 'Паспорт гражданина РФ',
+				'driving_licence' => 'Водительское удостоверение',
+				'foreign_passport' => 'Заграничный паспорт',
+			);
+			$savedDocument = $exportFormSettings['sender-identity-type-pecom'] ?? '';
+			// Преобразуем сохранённые коды поддерживаемых в МС документов.
+			$legacyDocuments = array( 10 => 'passport', 3 => 'driving_licence', 5 => 'foreign_passport' );
+			$savedDocument = $legacyDocuments[$savedDocument] ?? $savedDocument;
+			if ( $savedDocument !== '' && !isset($senderDocuments[$savedDocument]) ) {
+				$senderDocuments = array( '' => '-- Выберите документ --' ) + $senderDocuments;
+			}
+
+			$company = $order ? ($order->get_shipping_company() ?: $order->get_billing_company()) : '';
+			$senderFirstName = $exportFormSettings['sender-identity-first-name-pecom'] ?? '';
+			if ( $order && $senderFirstName === '' ) {
+				$senderFirstName = $exportFormSettings['sender-name'] ?? '';
+			}
+
 			$result = array(
-				// Тип отправителя не отправляется в API (у ПЭК под тем же путём sender[identity][type]
-				// уже занят "типом документа", см. ниже) — используется только для показа/скрытия
-				// блоков "Данные отправителя" (юрлицо/ИП) и "Реквизиты организации" (физлицо) ниже.
-				'sender-entity-type-pecom' => array(
-					'value||select||Тип отправителя' => $this->selectOptions( array(
-						1 => 'Юридическое лицо',
-						2 => 'Индивидуальный предприниматель',
-						3 => 'Физическое лицо',
-					), $exportFormSettings['sender-entity-type-pecom'] ?? '' ),
+				'sender[identity]' => array(
+					'type||select||Тип отправителя' => $this->selectOptions( $entityTypes, $exportFormSettings['sender-entity-type-pecom'] ?? '1' ),
+					'document_type||select||Тип документа отправителя' => $this->selectOptions( $senderDocuments, $savedDocument ),
+					'series||text||Серия документа' => $exportFormSettings['sender-identity-series-pecom'] ?? '',
+					'number||text||Номер документа' => $exportFormSettings['sender-identity-number-pecom'] ?? '',
+					'date||date||Дата выдачи документа' => $exportFormSettings['sender-identity-date-pecom'] ?? '',
 				),
-				'sender[identity]'   => array(
-					'type||select||Тип документа отправителя'    => $this->selectOptions( array(
-						10 => 'ПАСПОРТ ГРАЖДАНИНА РФ',
-						1 => 'ПАСПОРТ ИНОСТРАННОГО ГРАЖДАНИНА',
-						2 => 'РАЗРЕШЕННИЕ НА ВРЕМЕННОЕ ПРОЖИВАНИЕ',
-						3 => 'ВОДИТЕЛЬСКОЕ УДОСТОВЕРЕНИЕ',
-						4 => 'ВИД НА ЖИТЕЛЬСТВО',
-						5 => 'ЗАГРАНИЧНЫЙ ПАСПОРТ',
-						6 => 'УДОСТОВЕРЕНИЕ БЕЖЕНЦА',
-						7 => 'ВРЕМЕННОЕ УДОСТОВЕРЕНИЕ ЛИЧНОСТИ ГРАЖДАНИНА РФ',
-						8 => 'СВИДЕТЕЛЬСТВО О ПРЕДОСТАВЛЕНИИ ВРЕМЕННОГО УБЕЖИЩА НА ТЕРРИТОРИИ РФ',
-						9 => 'ПАСПОРТ МОРЯКА',
-						11 => 'СВИДЕТЕЛЬСТВО О РАССМОТРЕНИИ ХОДАТАЙСТВА О ПРИЗНАНИИ БЕЖЕНЦЕМ',
-						12 => 'ВОЕННЫЙ БИЛЕТ',
-					), $exportFormSettings['sender-identity-type-pecom'] ?? '' ),
-					'series||text||Серия документа' => ($exportFormSettings['sender-identity-series-pecom']) ?? '',
-					'number||text||Номер документа' => ($exportFormSettings['sender-identity-number-pecom']) ?? '',
-					'date||date||Дата выдачи документа' => ($exportFormSettings['sender-identity-date-pecom']) ?? '',
-					'first_name||text||Имя' => ($exportFormSettings['sender-identity-first-name-pecom']) ?? '',
-					// В API ПЭК поля идентификации физлица смещены: identity.last_name — это
-					// фактически отчество, а identity.patronymic — фамилия. Подписи полей ниже
-					// отражают реальный смысл, а не буквальное название JSON-ключа. Ключи опций
-					// (sender-identity-last-name-pecom / -patronymic-pecom) берутся по имени
-					// JSON-поля, а не по подписи, чтобы не перепутать значения местами.
-					'last_name||text||Отчество' => ($exportFormSettings['sender-identity-last-name-pecom']) ?? '',
-					'patronymic||text||Фамилия' => ($exportFormSettings['sender-identity-patronymic-pecom']) ?? '',
+				'sender' => array(
+					'name||text||Имя' => $senderFirstName,
+					// В прежней форме плоские ключи повторяли переставленные поля API ПЭК.
+					'last_name||text||Фамилия' => $exportFormSettings['sender-identity-patronymic-pecom'] ?? '',
+					'patronymic||text||Отчество' => $exportFormSettings['sender-identity-last-name-pecom'] ?? '',
 				),
 				'sender[requisites]' => array(
-					'name||text||Наименование организации/ИП' => ($exportFormSettings['sender-requisites-name-pecom']) ?? '',
-					'inn||text||ИНН отправителя' => ($exportFormSettings['sender-requisites-inn-pecom']) ?? '',
+					'name||text||Наименование организации/ИП' => $exportFormSettings['sender-requisites-name-pecom'] ?? '',
+					'inn||text||ИНН отправителя' => $exportFormSettings['sender-requisites-inn-pecom'] ?? '',
 				),
 				'receiver[identity]' => array(
-					'type||select||Тип получателя' => $this->selectOptions( array(
-						1 => 'Физическое лицо',
-						2 => 'Индивидуальный предприниматель',
-						3 => 'Юридическое лицо',
-					), $exportFormSettings['receiver-identity-type-pecom'] ?? '' ),
-					'passport_series||text||Серия паспорта получателя' => ($exportFormSettings['receiver-passport-series-pecom']) ?? '',
-					'passport_number||text||Номер паспорта получателя' => ($exportFormSettings['receiver-passport-number-pecom']) ?? '',
-					'passport_date_of_issue||date||Дата выдачи паспорта получателя' => ($exportFormSettings['receiver-passport-date-issue-pecom']) ?? '',
-					'passport_date_of_birth||date||Дата рождения получателя' => ($exportFormSettings['receiver-passport-date-birth-pecom']) ?? '',
-					'passport_organization||text||Кем выдан паспорт получателя' => ($exportFormSettings['receiver-passport-org-pecom']) ?? '',
+					'type||select||Тип получателя' => $this->selectOptions( $entityTypes, $company !== '' ? '1' : '3' ),
+					'document_type||select||Тип документа получателя' => $this->selectOptions( array(
+						'passport' => 'Паспорт',
+						'drivingLicence' => 'Водительские права',
+						'foreignPassport' => 'Заграничный паспорт',
+					), 'passport' ),
+					'passport_series||text||Серия документа получателя' => '',
+					'passport_number||text||Номер документа получателя' => '',
+					'passport_date_of_issue||date||Дата выдачи документа получателя' => '',
+					'passport_date_of_birth||date||Дата рождения получателя' => '',
+					'passport_organization||text||Кем выдан документ получателя' => '',
+				),
+				'receiver' => array(
+					'name||text||Имя получателя' => $order ? $order->get_billing_first_name() : '',
+					'last_name||text||Фамилия получателя' => $order ? $order->get_billing_last_name() : '',
+					'company||text||Наименование компании получателя' => $company,
 				),
 				'receiver[requisites]' => array(
-					'inn||text||ИНН получателя' => ($exportFormSettings['receiver-requisites-inn-pecom']) ?? '',
-					'kpp||text||КПП получателя' => ($exportFormSettings['receiver-requisites-kpp-pecom']) ?? '',
+					'inn||text||ИНН получателя' => '',
 				),
 				'order' => array(
 					'payer||select||Плательщик' => $this->selectOptions( array(
 						'sender' => 'Отправитель',
 						'receiver' => 'Получатель',
 					), $exportFormSettings['order-payer-pecom'] ?? '' ),
-					'content||text||Характер груза' => ($exportFormSettings['order-content-pecom']) ?? '',
 				),
 				'delivery' => array(
-					'produce_date||date||Дата передачи груза' => $produce_date,
-				)
+					'simplified_issuance||checkbox||Выдача по СМС' => 'checked',
+					'produce_date||date||Дата передачи груза' => '',
+				),
 			);
 		}
 
@@ -887,26 +891,16 @@ class ExportFileds {
 			'fivepost' => array(),
 			'yandex'   => array(),
 			'pecom'    => array(
-				'sender-entity-type-pecom.value'            => 'sender-entity-type-pecom',
-				'sender[identity].type'                     => 'sender-identity-type-pecom',
-				'sender[identity].series'                   => 'sender-identity-series-pecom',
-				'sender[identity].number'                   => 'sender-identity-number-pecom',
-				'sender[identity].date'                     => 'sender-identity-date-pecom',
-				'sender[identity].first_name'               => 'sender-identity-first-name-pecom',
-				'sender[identity].last_name'                => 'sender-identity-last-name-pecom',
-				'sender[identity].patronymic'               => 'sender-identity-patronymic-pecom',
-				'sender[requisites].name'                   => 'sender-requisites-name-pecom',
-				'sender[requisites].inn'                    => 'sender-requisites-inn-pecom',
-				'receiver[identity].type'                   => 'receiver-identity-type-pecom',
-				'receiver[identity].passport_series'        => 'receiver-passport-series-pecom',
-				'receiver[identity].passport_number'        => 'receiver-passport-number-pecom',
-				'receiver[identity].passport_date_of_issue' => 'receiver-passport-date-issue-pecom',
-				'receiver[identity].passport_date_of_birth' => 'receiver-passport-date-birth-pecom',
-				'receiver[identity].passport_organization'  => 'receiver-passport-org-pecom',
-				'receiver[requisites].inn'                  => 'receiver-requisites-inn-pecom',
-				'receiver[requisites].kpp'                  => 'receiver-requisites-kpp-pecom',
-				'order.payer'                                => 'order-payer-pecom',
-				'order.content'                             => 'order-content-pecom',
+				'sender[identity].type'          => 'sender-entity-type-pecom',
+				'sender[identity].document_type' => 'sender-identity-type-pecom',
+				'sender[identity].series'        => 'sender-identity-series-pecom',
+				'sender[identity].number'        => 'sender-identity-number-pecom',
+				'sender[identity].date'          => 'sender-identity-date-pecom',
+				'sender.name'                   => 'sender-identity-first-name-pecom',
+				'sender.last_name'               => 'sender-identity-patronymic-pecom',
+				'sender.patronymic'              => 'sender-identity-last-name-pecom',
+				'sender[requisites].name'        => 'sender-requisites-name-pecom',
+				'sender[requisites].inn'         => 'sender-requisites-inn-pecom',
 			),
 			'halva' => array(
 				'order.packing' => 'order-packing-halva',
@@ -1034,21 +1028,6 @@ class ExportFileds {
 			$controllers['sender-entity-type-pecom'] = array(
 				array( 'values' => array( '3' ), 'target' => 'pecom-sender-identity' ),
 				array( 'values' => array( '1', '2' ), 'target' => 'pecom-sender-org' ),
-			);
-
-			foreach ( array(
-				'receiver-passport-series-pecom', 'receiver-passport-number-pecom',
-				'receiver-passport-date-issue-pecom', 'receiver-passport-date-birth-pecom', 'receiver-passport-org-pecom',
-			) as $flatKey ) {
-				$groups[ $flatKey ] = 'pecom-receiver-identity';
-			}
-			foreach ( array( 'receiver-requisites-inn-pecom', 'receiver-requisites-kpp-pecom' ) as $flatKey ) {
-				$groups[ $flatKey ] = 'pecom-receiver-org';
-			}
-			// Тип получателя: 1 = физ.лицо (паспорт), 2 = ИП / 3 = юр.лицо (ИНН/КПП).
-			$controllers['receiver-identity-type-pecom'] = array(
-				array( 'values' => array( '1' ), 'target' => 'pecom-receiver-identity' ),
-				array( 'values' => array( '2', '3' ), 'target' => 'pecom-receiver-org' ),
 			);
 		}
 

@@ -7,13 +7,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $wc_esl_shippingMethods    = $wc_esl_shippingMethods ?? array();
-$wc_esl_unloadingStatus    = isset($wc_esl_shippingMethods['answer']['state']['status']['code']);
+$wc_esl_pendingConfirmation = !empty($wc_esl_shippingMethods['pending_confirmation']);
+$wc_esl_unloadingStatus     = isset($wc_esl_shippingMethods['answer']['state']['status']['code'])
+    || (!empty($wc_esl_shippingMethods['answer']['order']['id'])
+        && ($wc_esl_pendingConfirmation || !empty($wc_esl_shippingMethods['tracking'])));
 ?>
 
 <?php if($wc_esl_unloadingStatus): ?>
     <p class="esl-status__order">
         <span class="dashicons dashicons-yes-alt" aria-hidden="true"></span>
-        <?php echo esc_html('Заказ выгружен'); ?>
+        <?php echo esc_html($wc_esl_pendingConfirmation ? 'Ожидаем подтверждения от ПЭК' : 'Заказ выгружен'); ?>
     </p>
 <?php endif; ?>
 

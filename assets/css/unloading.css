@@ -422,12 +422,12 @@
     color: #fff;
 }
 
+.modal-esl form .form-field[hidden] {
+    display: none;
+}
+
 .modal-esl form .form-field.esl-pickup-terminal .form-value:disabled,
 .modal-esl form .form-field.esl-pickup-address .form-value:disabled,
-.modal-esl form .form-field.esl-pecom-sender-identity .form-value:disabled,
-.modal-esl form .form-field.esl-pecom-sender-requisites .form-value:disabled,
-.modal-esl form .form-field.esl-pecom-receiver-identity .form-value:disabled,
-.modal-esl form .form-field.esl-pecom-receiver-requisites .form-value:disabled,
 .modal-esl form .form-field.esl-terminal-only .form-value:disabled,
 .modal-esl form .form-field.esl-door-only .form-value:disabled,
 .modal-esl form .form-field.esl-baikal-sender-legal-org .form-value:disabled,

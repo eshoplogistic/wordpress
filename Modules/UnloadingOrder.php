@@ -12,6 +12,7 @@ use eshoplogistic\WCEshopLogistic\Helpers\AddressParser;
 use eshoplogistic\WCEshopLogistic\Helpers\EslLogger;
 use eshoplogistic\WCEshopLogistic\Helpers\ShippingHelper;
 use eshoplogistic\WCEshopLogistic\Helpers\SelectedTerminal;
+use eshoplogistic\WCEshopLogistic\Http\Response\ErrorResponse;
 use eshoplogistic\WCEshopLogistic\Http\WpHttpClient;
 
 
@@ -475,17 +476,31 @@ class UnloadingOrder implements ModuleInterface
 
     public function params_delivery_init($data)
     {
-        $data = json_decode(stripslashes($data), true);
+        if (is_string($data)) {
+            $data = json_decode($data, true);
+        }
+        if (empty($data['delivery_id'])) {
+            return new ErrorResponse(['errors' => ['Не удалось прочитать данные выгрузки заказа']]);
+        }
+
         try {
             $defaultParamsCreate = $this->defaultFieldApiCreate($data);
         } catch (\InvalidArgumentException $e) {
-            return new \eshoplogistic\WCEshopLogistic\Http\Response\ErrorResponse([
+            return new ErrorResponse([
                 'errors' => ['dimensions' => $e->getMessage()],
             ]);
         }
 
         $eshopLogisticApi = new EshopLogisticApi(new WpHttpClient());
         $result = $eshopLogisticApi->apiExportCreate($defaultParamsCreate);
+
+        if ($data['delivery_id'] === 'pecom' && !$result->hasErrors()) {
+            $status = $result->data();
+            $errors = $status['state']['errors'] ?? $status['errors'] ?? [];
+            if ($errors) {
+                $result = new ErrorResponse(['errors' => (array) $errors]);
+            }
+        }
 
         if ($result->hasErrors()) {
             // Логируем именно тот payload, который реально ушёл в API (defaultParamsCreate),
@@ -513,12 +528,15 @@ class UnloadingOrder implements ModuleInterface
         // Сразу после успешной выгрузки — попытка немедленно сменить статус заказа
         // (настройка «Статус заказа сразу после выгрузки»), не дожидаясь трек-номера.
         // Best-effort: результат не влияет на ответ оператору по самой выгрузке.
-        if (!empty($data['order_id'])) {
+        if ($deliveryId !== 'pecom' && !empty($data['order_id'])) {
             $this->updateStatusById($shippingMethods['answer'], $data['order_id'], true);
         }
 
         $orderId = $shippingMethods['answer']['order']['id'] ?? '';
         if (!$orderId) {
+            if ($deliveryId === 'pecom' && !empty($data['order_id'])) {
+                $this->updateStatusById($shippingMethods['answer'], $data['order_id'], true);
+            }
             $this->saveShippingMethods($orderShippingId, $shippingMethods);
             return $result;
         }
@@ -532,36 +550,36 @@ class UnloadingOrder implements ModuleInterface
             'service' => $deliveryId,
         );
 
-        // ПЭК подтверждает заявку асинхронно — трек-номер может быть не готов сразу
-        // после создания. Повторяем запрос до 2 раз (3с, затем 2с) — короче, чем
-        // раньше (было 8с+2с+2с=12с), чтобы не упереться в таймаут PHP/прокси внутри
-        // AJAX-запроса. Если трек так и не пришёл, это не ошибка — заявка у ТК уже
-        // создана, откатывать локальное состояние нельзя (повторное нажатие
-        // "Выгрузить" создаст дубль заявки у перевозчика). Помечаем как "ожидает
-        // подтверждения" — дальше трек подхватит Cron/UnloadingCron.php.
+        // ПЭК подтверждает заявку асинхронно. Сохраняем ID до опроса, чтобы
+        // при таймауте можно было обновить статус существующей заявки.
         if ($deliveryId === 'pecom') {
+            $shippingMethods['pending_confirmation'] = true;
             $this->saveShippingMethods($orderShippingId, $shippingMethods);
+            if (WC_ESL_FAKE_EXPORT) {
+                $dataGet['fake'] = 1;
+            }
 
-            $maxAttempts = 2;
-            $retryDelay = 2;
-            $resultGet = null;
+            // Два запроса укладываются в окно синхронного AJAX.
+            foreach ([3, 2] as $delay) {
+                sleep($delay);
+                $resultGet = $eshopLogisticApi->apiExportCreate($dataGet);
+                $status = $resultGet->data();
+                if (!empty($status['state']['errors'])) {
+                    $this->clearShippingAnswer($orderShippingId);
+                    return new ErrorResponse(['errors' => (array) $status['state']['errors']]);
+                }
 
-            for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
-                sleep($attempt === 1 ? 3 : $retryDelay);
-                $resultGet = $eshopLogisticApi->apiExportCreateSdek($dataGet);
-                if (!$resultGet->hasErrors()) {
+                if (!$resultGet->hasErrors() && empty($status['error']) && empty($status['errors'])
+                    && (!empty($status['state']['status']['code']) || self::extractTrackCode($status, $deliveryId) !== '')) {
+                    $this->applyTrackingResult($orderShippingId, $shippingMethods, $status, $deliveryId);
+                    $result = $resultGet;
                     break;
                 }
             }
 
-            if (!$resultGet->hasErrors()) {
-                unset($shippingMethods['pending_confirmation']);
-                $this->applyTrackingResult($orderShippingId, $shippingMethods, $resultGet->data(), $deliveryId);
-                return $resultGet;
+            if (!empty($data['order_id'])) {
+                $this->updateStatusById(self::normalizeTracking($result->data(), $deliveryId), $data['order_id'], true);
             }
-
-            $shippingMethods['pending_confirmation'] = true;
-            $this->saveShippingMethods($orderShippingId, $shippingMethods);
             return $result;
         }
 
@@ -721,6 +739,13 @@ class UnloadingOrder implements ModuleInterface
         }
 
         $trackCode = self::extractTrackCode($resultTracking, $service);
+        if (!empty($shippingMethods['pending_confirmation']) && empty($resultTracking['state']['errors'])
+            && (!empty($resultTracking['state']['status']['code']) || $trackCode !== '')) {
+            unset($shippingMethods['pending_confirmation']);
+            if (isset($resultTracking['state']) && is_array($resultTracking['state'])) {
+                $shippingMethods['answer']['state'] = $resultTracking['state'];
+            }
+        }
         if ($trackCode !== '') {
             $shippingMethods['tracking'] = $trackCode;
         }
@@ -740,7 +765,7 @@ class UnloadingOrder implements ModuleInterface
      */
     public function saveTrackingFromStatus($orderId, array $status)
     {
-        if (self::extractTrackCode($status) === '' && empty($status['order'])) {
+        if (self::extractTrackCode($status) === '' && empty($status['order']) && empty($status['state']['status']['code'])) {
             return;
         }
 
@@ -876,10 +901,10 @@ class UnloadingOrder implements ModuleInterface
             'service' => $deliveryId,
             'order' => array(
                 'id' => $data['order_id'], //Идентификатор заказа на сайте.
-                'comment' => $data['comment'],
+                'comment' => $data['comment'] ?? '',
             ),
             'receiver' => array( //Данные получателя
-                'name' => $data['receiver-name'],
+                'name' => $data['receiver-name'] ?? '',
                 'phone' => $data['receiver-phone'],
                 'email' => $data['receiver-email'],
             ),
@@ -1052,8 +1077,8 @@ class UnloadingOrder implements ModuleInterface
         // стороны, а не от отправителя, поэтому для sdek это поле никогда не показывается в
         // настройках (см. views/settings.php::$carrierTabs) и не отправляется.
         $senderCompany = $exportFormSettings['sender-company-' . $deliveryId] ?? '';
-        // 5Post и Яндекс.Доставка не поддерживают название компании, включая ранее сохранённое значение.
-        if (!in_array($deliveryId, array('fivepost', 'yandex'), true) && $senderCompany !== '') {
+        // Для ПЭК реквизиты организации передаются через sender.requisites.
+        if (!in_array($deliveryId, array('fivepost', 'yandex', 'pecom'), true) && $senderCompany !== '') {
             $defaultFields['sender']['company'] = $senderCompany;
         }
 
@@ -1081,6 +1106,23 @@ class UnloadingOrder implements ModuleInterface
             if (isset($data[$key])) {
                 $defaultFields[$key] = $shippingHelper->mergeDeep($defaultFields[$key], $data[$key]);
             }
+        }
+
+        if ($deliveryId === 'pecom') {
+            // ПЭК ожидает отчество в identity.last_name, а фамилию в identity.patronymic.
+            if (($defaultFields['sender']['identity']['type'] ?? '') == '3') {
+                $defaultFields['sender']['identity']['first_name'] = $defaultFields['sender']['name'];
+                $defaultFields['sender']['identity']['last_name'] = $defaultFields['sender']['patronymic'] ?? '';
+                $defaultFields['sender']['identity']['patronymic'] = $defaultFields['sender']['last_name'] ?? '';
+            }
+
+            if (isset($defaultFields['receiver']['company'])) {
+                $defaultFields['receiver']['name'] = $defaultFields['receiver']['company'];
+                unset($defaultFields['receiver']['company']);
+            }
+            unset($defaultFields['receiver']['requisites']['kpp']);
+
+            $defaultFields['order']['content'] = $exportFormSettings['order-content-pecom'] ?? '';
         }
 
         // Как в МС: состав places сохраняем, объединение выполняет API.

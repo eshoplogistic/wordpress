@@ -107,6 +107,11 @@ class UnloadingCron
                 }
             }
 
+			if ($checkName['name'] === 'pecom' && is_array($status) && empty($status['data']['errors'])
+				&& empty($status['state']['errors']) && ($status['success'] ?? true) !== false) {
+				$unloading->saveTrackingFromStatus($orderId, $status);
+			}
+
 			EslLogger::info( '[ESL updateStatus] order_id=' . $orderId, array(
 				'source' => 'esl-info-cron-status',
 				'status'  => $status,

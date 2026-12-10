@@ -1155,7 +1155,8 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
 								'label' => 'ПЭК', 'take_payment' => false,
 								'fields' => array(
 									array( 'name' => 'sender-terminal-pecom', 'label' => 'Код терминала отгрузки', 'help' => $terminalHelp, 'type' => 'terminal' ),
-									array( 'name' => 'sender-company-pecom', 'label' => 'Название компании', 'help' => 'Название компании отправителя. Отображается в накладных.' ),
+									array( 'name' => 'order-payer-pecom', 'label' => 'Плательщик за доставку по умолчанию', 'type' => 'select', 'values' => array( 'sender' => 'Отправитель', 'receiver' => 'Получатель' ) ),
+									array( 'name' => 'order-content-pecom', 'label' => 'Характер груза', 'help' => 'Например: Одежда, Автозапчасти' ),
 								),
 							),
 							'baikal'   => array(

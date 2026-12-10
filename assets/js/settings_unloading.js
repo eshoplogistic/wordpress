@@ -538,65 +538,39 @@ window.addEventListener('load', function () {
     document.querySelectorAll('#unloading_form select[name="pick_up"]').forEach(eslSyncPickUpToggle);
 });
 
-// ПЭК: тип отправителя (юрлицо/ИП/физлицо) определяет, какие поля реально нужны —
-// документ+ФИО представителя (юрлицо/ИП) или реквизиты организации (физлицо).
-// Как и pick_up выше — отключаем неиспользуемые поля, чтобы не отправлялись с формой.
-function eslSyncPecomSenderType(select) {
-    let form = select.closest('#unloading_form');
-    if (!form) {
-        return;
-    }
-
-    let value = select.value;
-    let showIdentity = (value === '1' || value === '2');
-
-    form.querySelectorAll('.esl-pecom-sender-identity .form-value').forEach(function (input) {
-        input.disabled = !showIdentity;
-    });
-    form.querySelectorAll('.esl-pecom-sender-requisites .form-value').forEach(function (input) {
-        input.disabled = showIdentity;
+function eslTogglePecomFields(form, selector, visible) {
+    form.querySelectorAll(selector).forEach(function (field) {
+        field.hidden = !visible;
+        field.querySelector('.form-value').disabled = !visible;
     });
 }
 
-document.addEventListener('change', function (e) {
-    if (!e.target.matches('#unloading_form select[name="sender-entity-type-pecom[value]"]')) {
-        return;
-    }
-    eslSyncPecomSenderType(e.target);
-});
+function eslSyncPecomFields(form) {
+    const senderType = form.elements['sender[identity][type]'].value;
+    const receiverType = form.elements['receiver[identity][type]'].value;
+    const smsIssuance = form.elements['delivery[simplified_issuance]'];
+    const receiverIsIndividual = receiverType === '3';
 
-window.addEventListener('load', function () {
-    document.querySelectorAll('#unloading_form select[name="sender-entity-type-pecom[value]"]').forEach(eslSyncPecomSenderType);
-});
-
-// ПЭК: тип получателя определяет паспортные данные (физлицо) или реквизиты
-// организации/ИП (ИНН/КПП).
-function eslSyncPecomReceiverType(select) {
-    let form = select.closest('#unloading_form');
-    if (!form) {
-        return;
-    }
-
-    let value = select.value;
-    let showIdentity = (value === '1');
-
-    form.querySelectorAll('.esl-pecom-receiver-identity .form-value').forEach(function (input) {
-        input.disabled = !showIdentity;
-    });
-    form.querySelectorAll('.esl-pecom-receiver-requisites .form-value').forEach(function (input) {
-        input.disabled = showIdentity;
-    });
+    eslTogglePecomFields(form, '.esl-pecom-sender-identity', senderType !== '3');
+    eslTogglePecomFields(form, '.esl-pecom-sender-requisites', senderType === '3');
+    eslTogglePecomFields(form, '.esl-pecom-receiver-person', receiverIsIndividual);
+    eslTogglePecomFields(form, '.esl-pecom-receiver-org', !receiverIsIndividual);
+    eslTogglePecomFields(form, '.esl-pecom-receiver-identity', receiverIsIndividual && !smsIssuance.checked);
 }
 
-document.addEventListener('change', function (e) {
-    if (!e.target.matches('#unloading_form select[name="receiver[identity][type]"]')) {
-        return;
+document.addEventListener('change', function (event) {
+    const form = event.target.form;
+    if (form && form.id === 'unloading_form' && form.elements.delivery_id.value === 'pecom'
+        && ['sender[identity][type]', 'receiver[identity][type]', 'delivery[simplified_issuance]'].includes(event.target.name)) {
+        eslSyncPecomFields(form);
     }
-    eslSyncPecomReceiverType(e.target);
 });
 
-window.addEventListener('load', function () {
-    document.querySelectorAll('#unloading_form select[name="receiver[identity][type]"]').forEach(eslSyncPecomReceiverType);
+jQuery(function () {
+    const form = document.getElementById('unloading_form');
+    if (form && form.elements.delivery_id.value === 'pecom') {
+        eslSyncPecomFields(form);
+    }
 });
 
 // Байкал Сервис: тип отправителя определяет, нужны ли реквизиты организации (ОПФ/название/
