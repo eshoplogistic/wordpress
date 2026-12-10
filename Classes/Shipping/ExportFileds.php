@@ -211,17 +211,20 @@ class ExportFileds {
 					),
 					'requisites' => array(
 						'inn' => '',
-						'kpp' => '',
 					),
 				),
 				'delivery' => array(
-					'produce_date' => '',
 					'location_from' => array(
 						'pick_up_data' => array(
+							'date' => '',
 							'time_from' => '',
 							'time_to' => '',
-						)
-					)
+						),
+						'comment' => '',
+					),
+					'location_to' => array(
+						'comment' => '',
+					),
 				),
 				'order' => array(
 					'content' => '',
@@ -651,10 +654,6 @@ class ExportFileds {
 			$optionsRepository = new OptionsRepository();
 			$exportFormSettings = $optionsRepository->getOption('wc_esl_shipping_export_form');
 
-			$date = new DateTime();
-			$date->modify('+1 day');
-			$produce_date = $date->format('Y-m-d');
-
 			$senderLegalList = array(
 				1 => 'Юридическое лицо',
 				2 => 'Физическое лицо',
@@ -704,28 +703,28 @@ class ExportFileds {
 					'inn||text||ИНН' => ($exportFormSettings['sender-inn-baikal']) ?? '',
 					'kpp||text||КПП' => ($exportFormSettings['sender-kpp-baikal']) ?? '',
 				),
-				'receiver[identity]' => array(
-					'type||select||Тип получателя' => $this->selectOptions( $opfBaikal, $exportFormSettings['receiver-type-baikal'] ?? '' ),
-					'passport_series||text||Серия паспорта' => ($exportFormSettings['receiver-passport-series-baikal']) ?? '',
-					'passport_number||text||Номер паспорта' => ($exportFormSettings['receiver-passport-number-baikal']) ?? '',
+				'delivery[location_to]' => array(
+					'comment||textarea||Комментарий к адресу' => '',
 				),
-				'receiver[requisites]' => array(
-					'inn||text||ИНН' => ($exportFormSettings['receiver-inn-baikal']) ?? '',
-					'kpp||text||КПП' => ($exportFormSettings['receiver-kpp-baikal']) ?? '',
-				),
-				'delivery' => array(
-					'produce_date||date||Дата передачи груза' => $produce_date,
+				'delivery[location_from]' => array(
+					'comment||textarea||Комментарий к забору груза' => $exportFormSettings['sender-pickup-comment-baikal'] ?? '',
 				),
 				'delivery[location_from][pick_up_data]' => array(
-					'time_from||time||Интервал для забора груза c' => ($exportFormSettings['sender-time-from-baikal']) ?? '',
-					'time_to||time||Интервал для забора груза до' => ($exportFormSettings['sender-time-to-baikal']) ?? '',
+					'date||date||Дата забора груза' => '',
 				),
 				'order' => array(
-					'content||text||Характер груза' => ($exportFormSettings['order-content-baikal']) ?? '',
 					'payer||select||Плательщик за доставку' => $this->selectOptions( array(
 						'sender' => 'Отправитель',
 						'receiver' => 'Получатель',
 					), $exportFormSettings['sender-payer-baikal'] ?? '' ),
+				),
+				'receiver[identity]' => array(
+					'type||select||Тип получателя' => $this->selectOptions( $opfBaikal, '' ),
+					'passport_series||text||Серия паспорта' => '',
+					'passport_number||text||Номер паспорта' => '',
+				),
+				'receiver[requisites]' => array(
+					'inn||text||ИНН' => '',
 				),
 			);
 		}
@@ -912,11 +911,6 @@ class ExportFileds {
 				'order[combine_places].weight'        => 'combine-places-weight-magnit',
 			),
 			'baikal' => array(
-				'receiver[identity].type'             => 'receiver-type-baikal',
-				'receiver[identity].passport_series'  => 'receiver-passport-series-baikal',
-				'receiver[identity].passport_number'  => 'receiver-passport-number-baikal',
-				'receiver[requisites].inn'            => 'receiver-inn-baikal',
-				'receiver[requisites].kpp'            => 'receiver-kpp-baikal',
 				'order.payer'                          => 'sender-payer-baikal',
 			),
 			'dpd' => array(
@@ -943,7 +937,7 @@ class ExportFileds {
 	public function renderTabFields( $carrierSlug ) {
 		$map           = $this->tabFieldMap( $carrierSlug );
 		$fieldDelivery = $this->exportFields( $carrierSlug );
-		$visibility    = $this->tabVisibilityRules( $carrierSlug, $fieldDelivery );
+		$visibility    = $this->tabVisibilityRules( $carrierSlug );
 
 		$html  = $this->renderTabFieldGroup( $fieldDelivery, $map, $visibility );
 		$html .= $this->renderTabFieldGroup( $this->settingsExportForOneDelivery( $carrierSlug ), $map, $visibility );
@@ -961,7 +955,7 @@ class ExportFileds {
 	 * 'groups' — flatKey => имя группы (для управляемых полей).
 	 * 'controllers' — flatKey управляющего поля => до двух правил array('values' => [...], 'target' => 'имя группы').
 	 */
-	private function tabVisibilityRules( $carrierSlug, array $fieldDelivery ) {
+	private function tabVisibilityRules( $carrierSlug ) {
 		$groups      = array();
 		$controllers = array();
 
@@ -976,40 +970,6 @@ class ExportFileds {
 			}
 			$controllers[ 'merge-in-one-' . $carrierSlug ] = array(
 				array( 'values' => array( '1' ), 'target' => $mergeGroup ),
-			);
-		}
-
-		if ( $carrierSlug === 'baikal' ) {
-			foreach ( array( 'sender-company-baikal', 'sender-org-form-baikal', 'sender-inn-baikal', 'sender-kpp-baikal' ) as $flatKey ) {
-				$groups[ $flatKey ] = 'baikal-sender-org';
-			}
-			foreach ( array( 'sender-identity-series-baikal', 'sender-identity-number-baikal' ) as $flatKey ) {
-				$groups[ $flatKey ] = 'baikal-sender-individual';
-			}
-			// Тип отправителя: 1 = юр.лицо (реквизиты организации), 2 = физ.лицо (документ).
-			$controllers['sender-type-baikal'] = array(
-				array( 'values' => array( '1' ), 'target' => 'baikal-sender-org' ),
-				array( 'values' => array( '2' ), 'target' => 'baikal-sender-individual' ),
-			);
-
-			foreach ( array( 'receiver-passport-series-baikal', 'receiver-passport-number-baikal' ) as $flatKey ) {
-				$groups[ $flatKey ] = 'baikal-receiver-individual';
-			}
-			foreach ( array( 'receiver-inn-baikal', 'receiver-kpp-baikal' ) as $flatKey ) {
-				$groups[ $flatKey ] = 'baikal-receiver-org';
-			}
-			// Тип получателя — справочник ОПФ транспортной компании (динамический, из API):
-			// код '1' = физлицо (паспорт), любой другой заполненный код = организация (ИНН/КПП).
-			$opfOptions = $fieldDelivery['receiver[identity]']['type||select||Тип получателя'] ?? array();
-			$orgCodes   = array();
-			foreach ( array_keys( (array) $opfOptions ) as $code ) {
-				if ( (string) $code !== '' && (string) $code !== '1' ) {
-					$orgCodes[] = (string) $code;
-				}
-			}
-			$controllers['receiver-type-baikal'] = array(
-				array( 'values' => array( '1' ), 'target' => 'baikal-receiver-individual' ),
-				array( 'values' => $orgCodes, 'target' => 'baikal-receiver-org' ),
 			);
 		}
 

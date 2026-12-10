@@ -602,8 +602,7 @@ window.addEventListener('load', function () {
     document.querySelectorAll('#unloading_form select[name="sender[legal]"]').forEach(eslSyncBaikalSenderLegal);
 });
 
-// Байкал Сервис: тип получателя (справочник ОПФ транспортной компании) определяет,
-// нужен ли паспорт (код "1" = физлицо) или ИНН/КПП организации (любой другой заполненный код).
+// Байкал Сервис: физлицо указывает паспорт, ИП и организации — ИНН.
 function eslSyncBaikalReceiverType(select) {
     let form = select.closest('#unloading_form');
     if (!form) {
@@ -614,11 +613,13 @@ function eslSyncBaikalReceiverType(select) {
     let showIndividual = (value === '1');
     let showOrg = (value !== '' && value !== '1');
 
-    form.querySelectorAll('.esl-baikal-receiver-individual .form-value').forEach(function (input) {
-        input.disabled = !showIndividual;
+    form.querySelectorAll('.esl-baikal-receiver-individual').forEach(function (field) {
+        field.hidden = !showIndividual;
+        field.querySelector('.form-value').disabled = field.hidden;
     });
-    form.querySelectorAll('.esl-baikal-receiver-org .form-value').forEach(function (input) {
-        input.disabled = !showOrg;
+    form.querySelectorAll('.esl-baikal-receiver-org').forEach(function (field) {
+        field.hidden = !showOrg;
+        field.querySelector('.form-value').disabled = field.hidden;
     });
 }
 

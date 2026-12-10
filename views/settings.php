@@ -1164,6 +1164,8 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
 								'fields' => array(
 									array( 'name' => 'sender-terminal-baikal', 'label' => 'Код терминала отгрузки', 'help' => $terminalHelp, 'type' => 'terminal' ),
 									array( 'name' => 'order-content-baikal', 'label' => 'Характер груза', 'help' => 'Например: Одежда, Автозапчасти', 'type' => 'freight' ),
+									array( 'name' => 'sender-email-baikal', 'label' => 'E-mail отправителя' ),
+									array( 'name' => 'sender-pickup-comment-baikal', 'label' => 'Комментарий к забору груза по умолчанию', 'type' => 'textarea' ),
 									array( 'name' => 'sender-type-baikal', 'label' => 'Тип отправителя по умолчанию', 'type' => 'select', 'values' => array( 1 => 'Юридическое лицо', 2 => 'Физическое лицо' ), 'visibility_controller' => array( array( 'values' => array( '1' ), 'target' => 'baikal-sender-org' ), array( 'values' => array( '2' ), 'target' => 'baikal-sender-individual' ) ) ),
 									array( 'name' => 'sender-org-form-baikal', 'label' => 'Правовая форма (ОПФ) по умолчанию', 'type' => 'select', 'values' => array( 1 => 'Физическое лицо', 5 => 'ООО', 6 => 'ОАО', 7 => 'ЗАО', 8 => 'ПАО', 9 => 'ИП', 12 => 'АО' ), 'visibility_group' => 'baikal-sender-org' ),
 									array( 'name' => 'sender-company-baikal', 'label' => 'Наименование организации', 'visibility_group' => 'baikal-sender-org' ),
@@ -1171,8 +1173,6 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
 									array( 'name' => 'sender-kpp-baikal', 'label' => 'КПП организации', 'visibility_group' => 'baikal-sender-org' ),
 									array( 'name' => 'sender-identity-series-baikal', 'label' => 'Серия документа (для физ. лица)', 'visibility_group' => 'baikal-sender-individual' ),
 									array( 'name' => 'sender-identity-number-baikal', 'label' => 'Номер документа (для физ. лица)', 'visibility_group' => 'baikal-sender-individual' ),
-									array( 'name' => 'sender-time-from-baikal', 'label' => 'Интервал для забора груза c', 'type' => 'time' ),
-									array( 'name' => 'sender-time-to-baikal', 'label' => 'Интервал для забора груза до', 'type' => 'time' ),
 								),
 							),
 							'kit'      => array(
@@ -1346,6 +1346,8 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                                                 </option>
 															<?php endforeach; ?>
                                                         </select>
+														<?php elseif ( $carrierFieldType === 'textarea' ): ?>
+                                                        <textarea class="form-control" form="eslExportForm" name="<?php echo esc_attr($carrierField['name']); ?>"><?php echo esc_textarea($carrierFieldValue); ?></textarea>
 														<?php else: ?>
                                                         <input
                                                                 type="<?php echo esc_attr($carrierFieldType); ?>"

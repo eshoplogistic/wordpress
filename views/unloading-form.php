@@ -35,10 +35,14 @@ if ($wc_esl_senderCity && mb_strtolower(trim($wc_esl_exportFormSettings['sender-
 }
 $wc_esl_fieldDelivery      = isset( $wc_esl_fieldDelivery ) ? $wc_esl_fieldDelivery : array();
 $wc_esl_isPecom = ($wc_esl_typeMethod['name'] ?? '') === 'pecom';
-$wc_esl_senderFields = $wc_esl_isPecom ? array_intersect_key(
-    $wc_esl_fieldDelivery,
-    array_flip(array('sender[identity]', 'sender', 'sender[requisites]'))
-) : array();
+$wc_esl_isBaikal = ($wc_esl_typeMethod['name'] ?? '') === 'baikal';
+$wc_esl_senderFields = array();
+if ($wc_esl_isPecom || $wc_esl_isBaikal) {
+    $wc_esl_senderFields = array_intersect_key(
+        $wc_esl_fieldDelivery,
+        array_flip(array('sender', 'sender[identity]', 'sender[requisites]', 'delivery[location_from]', 'delivery[location_from][pick_up_data]'))
+    );
+}
 $wc_esl_orderShippingId    = isset( $wc_esl_orderShippingId ) ? $wc_esl_orderShippingId : '';
 $wc_esl_infoApi            = isset( $wc_esl_infoApi ) ? $wc_esl_infoApi : '';
 $wc_esl_addFieldSaved      = isset( $wc_esl_addFieldSaved ) ? $wc_esl_addFieldSaved : array();
@@ -193,7 +197,7 @@ foreach ( (array) $wc_esl_placesItems as $wc_esl_placeRow ) {
                                        value="<?php echo esc_attr($wc_esl_addressShipping['terminal_address'] ?? '') ?>">
                             </div>
 
-                            <?php if (!$wc_esl_isPecom): ?>
+                            <?php if (!$wc_esl_isPecom && !$wc_esl_isBaikal): ?>
                             <div class="form-field">
                                 <label class="label" for="receiver-name">Имя:</label>
                                 <input class="form-value" id="receiver-name" name="receiver-name" type="text"
@@ -311,9 +315,11 @@ foreach ( (array) $wc_esl_placesItems as $wc_esl_placeRow ) {
                                 if ($wc_esl_isDpd) {
                                     $wc_esl_dpdSenderEmail = $wc_esl_exportFormSettings['sender-email-dpd'] ?? $wc_esl_exportFormSettings['receiver-email-dpd'] ?? '';
                                     $wc_esl_senderEmail = $wc_esl_dpdSenderEmail !== '' ? $wc_esl_dpdSenderEmail : $wc_esl_senderEmail;
+                                } elseif ($wc_esl_isBaikal) {
+                                    $wc_esl_senderEmail = $wc_esl_exportFormSettings['sender-email-baikal'] ?? $wc_esl_senderEmail;
                                 }
                                 ?>
-                                <label class="label" for="sender-email"><?php echo esc_html($wc_esl_isDpd ? 'E-mail отправителя:' : 'Электронная почта:'); ?></label>
+                                <label class="label" for="sender-email"><?php echo esc_html($wc_esl_isDpd || $wc_esl_isBaikal ? 'E-mail отправителя:' : 'Электронная почта:'); ?></label>
                                 <input class="form-value" id="sender-email" name="sender-email" type="text"
                                        value="<?php echo esc_attr($wc_esl_senderEmail); ?>">
                             </div>

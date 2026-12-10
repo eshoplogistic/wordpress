@@ -606,11 +606,18 @@ class UnloadingOrder implements ModuleInterface
         // Остальные ТК: необязательный best-effort follow-up без отката — трек-номер
         // может прийти позже через периодический опрос статуса (Cron/UnloadingCron.php).
         sleep(3);
-        $resultGet = $eshopLogisticApi->apiExportCreateSdek($dataGet);
-        if (!$resultGet->hasErrors()) {
-            $this->applyTrackingResult($orderShippingId, $shippingMethods, $resultGet->data(), $deliveryId);
+        if ($deliveryId === 'baikal') {
+            if (WC_ESL_FAKE_EXPORT) {
+                $dataGet['fake'] = 1;
+            }
+            $resultGet = $eshopLogisticApi->apiExportCreate($dataGet);
         } else {
-            $this->saveShippingMethods($orderShippingId, $shippingMethods);
+            $resultGet = $eshopLogisticApi->apiExportCreateSdek($dataGet);
+        }
+        $status = $resultGet->data();
+        $statusHasErrors = $deliveryId === 'baikal' && (!empty($status['errors']) || !empty($status['state']['errors']));
+        if (!$resultGet->hasErrors() && !$statusHasErrors) {
+            $this->applyTrackingResult($orderShippingId, $shippingMethods, $status, $deliveryId);
         }
 
         return $result;
@@ -911,7 +918,7 @@ class UnloadingOrder implements ModuleInterface
             'sender' => array(
                 'name' => $data['sender-name'],
                 'phone' => $data['sender-phone'],
-                'email' => $data['sender-email'],
+                'email' => $data['sender-email'] ?? '',
             ),
             'delivery' => array(
                 'type' => $data['delivery_type'],
@@ -1105,6 +1112,41 @@ class UnloadingOrder implements ModuleInterface
         foreach ($exportFields as $key => $value) {
             if (isset($data[$key])) {
                 $defaultFields[$key] = $shippingHelper->mergeDeep($defaultFields[$key], $data[$key]);
+            }
+        }
+
+        if ($deliveryId === 'baikal') {
+            $defaultFields['sender']['email'] = $data['sender-email']
+                ?? $exportFormSettings['sender-email-baikal']
+                ?? $exportFormSettings['sender-email']
+                ?? '';
+            if ((string) ($defaultFields['sender']['legal'] ?? '') === '2') {
+                unset($defaultFields['sender']['company']);
+            }
+            $receiverType = (string) ($defaultFields['receiver']['identity']['type'] ?? '');
+            unset($defaultFields['receiver']['requisites']['kpp']);
+            if ($receiverType !== '1') {
+                unset($defaultFields['receiver']['identity']['passport_series'], $defaultFields['receiver']['identity']['passport_number']);
+            }
+            if ($receiverType === '1' || $receiverType === '' || empty($defaultFields['receiver']['requisites'])) {
+                unset($defaultFields['receiver']['requisites']);
+            }
+            $defaultFields['order']['content'] = $exportFormSettings['order-content-baikal'] ?? '';
+            unset($defaultFields['delivery']['produce_date']);
+            if ($data['pick_up'] == '1') {
+                $defaultFields['delivery']['location_from']['pick_up_data'] = array(
+                    'date' => $data['delivery']['location_from']['pick_up_data']['date'] ?? '',
+                    'time_from' => '09:00',
+                    'time_to' => '18:00',
+                );
+                $defaultFields['delivery']['location_from']['comment'] = $data['delivery']['location_from']['comment']
+                    ?? $exportFormSettings['sender-pickup-comment-baikal']
+                    ?? '';
+            } else {
+                unset($defaultFields['delivery']['location_from']['pick_up_data'], $defaultFields['delivery']['location_from']['comment']);
+            }
+            if ($data['delivery_type'] !== 'door') {
+                unset($defaultFields['delivery']['location_to']['comment']);
             }
         }
 

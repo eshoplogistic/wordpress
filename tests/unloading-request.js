@@ -34,3 +34,21 @@ for (const scenario of ['html', 'empty', 'http', 'network', 'timeout', 'abort', 
     }
 }
 console.log('OK: malformed responses, HTTP/network failures, timeout, abort, API failure and success release loader without false success');
+
+const passportFields = [{}, {}].map(() => ({input: {}, querySelector() { return this.input; }}));
+const innField = {input: {}, querySelector() { return this.input; }};
+const baikalForm = {
+    querySelectorAll(selector) {
+        return selector === '.esl-baikal-receiver-individual' ? passportFields : [innField];
+    }
+};
+for (const [type, showsPassport, showsInn] of [['', false, false], ['1', true, false], ['9', false, true], ['5', false, true], ['1', true, false]]) {
+    context.eslSyncBaikalReceiverType({value: type, closest: () => baikalForm});
+    for (const field of passportFields) {
+        assert.strictEqual(field.hidden, !showsPassport);
+        assert.strictEqual(field.input.disabled, !showsPassport);
+    }
+    assert.strictEqual(innField.hidden, !showsInn);
+    assert.strictEqual(innField.input.disabled, !showsInn);
+}
+console.log('OK: Baikal recipient type controls visibility and submission of passport and INN fields');
