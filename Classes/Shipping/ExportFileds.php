@@ -683,11 +683,6 @@ class ExportFileds {
 				'receiver' => array(
 					'last_name||text||Фамилия получателя' => ($exportFormSettings['receiver-last-name-magnit']) ?? ''
 				),
-				'order[combine_places]' => array(
-					'apply||checkbox||Объединить все грузовые места в одно' => ($exportFormSettings['combine-places-apply-magnit'] ?? '') == 'on' ? 'checked' : '',
-					'dimensions||text||Габариты итогового грузового места (Д*Ш*В)' => ($exportFormSettings['combine-places-dimensions-magnit']) ?? '',
-					'weight||text||Вес итогового грузового места в кг' => ($exportFormSettings['combine-places-weight-magnit']) ?? ''
-				),
 			);
 		}
 
@@ -838,10 +833,19 @@ class ExportFileds {
         return array('sdek', 'delline', 'yandex');
     }
 
-    /** Габариты в формате МС/API: Д*Ш*В, см; старые раздельные настройки читаются без миграции. */
+    public function combinedPlaceEnabled($name, array $settings)
+    {
+        return !empty($settings['merge-in-one-' . $name])
+            || ($name === 'magnit' && ($settings['combine-places-apply-magnit'] ?? '') === 'on');
+    }
+
+    /** Габариты в формате МС/API: Д*Ш*В, см; старые настройки читаются без миграции. */
     public function combinedPlaceDimensions($name, array $settings, array $fallback = array(0, 0, 0))
     {
         $key = 'default-stt-dimensions-' . $name;
+        if ($name === 'magnit' && ($settings[$key] ?? '') === '' && !empty($settings['combine-places-dimensions-magnit'])) {
+            return (string) $settings['combine-places-dimensions-magnit'];
+        }
         if (array_key_exists($key, $settings)) {
             return (string) $settings[$key];
         }
@@ -867,9 +871,9 @@ class ExportFileds {
         }
 
         $optionsRepository = new OptionsRepository();
-        $exportFormSettings = $optionsRepository->getOption('wc_esl_shipping_export_form');
+        $exportFormSettings = (array) $optionsRepository->getOption('wc_esl_shipping_export_form');
 
-        $mergeInOne = ($exportFormSettings['merge-in-one-' . $name] ?? '') == 'on' ? 'checked' : '';
+        $mergeInOne = $this->combinedPlaceEnabled($name, $exportFormSettings) ? 'checked' : '';
 
         $fields = array(
             'hr' => array(
@@ -877,9 +881,13 @@ class ExportFileds {
             ),
             'export_stt_one_delivery' => array(
                 'merge_in_one||checkbox||Объединить все грузовые места в одно по умолчанию' => $mergeInOne,
-                'dimensions||text||Габариты итогового грузового места (Д*Ш*В), см' => $this->combinedPlaceDimensions($name, (array) $exportFormSettings),
+                'dimensions||text||Габариты итогового грузового места (Д*Ш*В), см' => $this->combinedPlaceDimensions($name, $exportFormSettings),
             ),
         );
+
+        if ($name === 'magnit') {
+            $fields['export_stt_one_delivery']['weight||text||Вес итогового грузового места в кг'] = $exportFormSettings['combine-places-weight-magnit'] ?? '';
+        }
 
         if (!in_array($name, $this->carriersWithApiCombinePlaces(), true)) {
             $fields['export_stt_one_delivery']['default_stt_name||text||Название места'] = $exportFormSettings['default-stt-name-' . $name] ?? 'Товар';
@@ -945,9 +953,7 @@ class ExportFileds {
 			),
 			'magnit' => array(
 				'receiver.last_name'                  => 'receiver-last-name-magnit',
-				'order[combine_places].apply'         => 'combine-places-apply-magnit',
-				'order[combine_places].dimensions'    => 'combine-places-dimensions-magnit',
-				'order[combine_places].weight'        => 'combine-places-weight-magnit',
+				'export_stt_one_delivery.weight'      => 'combine-places-weight-magnit',
 			),
 			'baikal' => array(
 				'order.payer'                          => 'sender-payer-baikal',
@@ -1006,6 +1012,9 @@ class ExportFileds {
 			$mergeGroup = 'merge-in-one-fields-' . $carrierSlug;
 			foreach ( array( 'default-stt-name-', 'default-stt-dimensions-' ) as $prefix ) {
 				$groups[ $prefix . $carrierSlug ] = $mergeGroup;
+			}
+			if ( $carrierSlug === 'magnit' ) {
+				$groups['combine-places-weight-magnit'] = $mergeGroup;
 			}
 			$controllers[ 'merge-in-one-' . $carrierSlug ] = array(
 				array( 'values' => array( '1' ), 'target' => $mergeGroup ),

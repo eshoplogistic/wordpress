@@ -1219,7 +1219,7 @@ class UnloadingOrder implements ModuleInterface
         // Как в МС: состав places сохраняем, объединение выполняет API.
         if (in_array($deliveryId, $exportFieldsHelper->carriersWithOneDelivery(), true)) {
             $merge = isset($data['merge_places_present']) ? (array) ($data['order']['combine_places'] ?? array()) : null;
-            $applyMerge = $merge !== null ? !empty($merge['apply']) : !empty($exportFormSettings['merge-in-one-' . $deliveryId]);
+            $applyMerge = $merge !== null ? !empty($merge['apply']) : $exportFieldsHelper->combinedPlaceEnabled($deliveryId, $exportFormSettings);
             if ($applyMerge) {
                 if ($merge !== null) {
                     \eshoplogistic\WCEshopLogistic\Helpers\PlaceDimensions::validate($merge['dimensions'] ?? '');
@@ -1231,6 +1231,12 @@ class UnloadingOrder implements ModuleInterface
                         : $exportFieldsHelper->combinedPlaceDimensions($deliveryId, $exportFormSettings),
                 );
                 \eshoplogistic\WCEshopLogistic\Helpers\PlaceDimensions::validate($defaultFields['order']['combine_places']['dimensions']);
+                if ($deliveryId === 'magnit') {
+                    $weight = $merge['weight'] ?? $exportFormSettings['combine-places-weight-magnit'] ?? '';
+                    if (is_scalar($weight) && trim((string) $weight) !== '') {
+                        $defaultFields['order']['combine_places']['weight'] = trim((string) $weight);
+                    }
+                }
             } else {
                 unset($defaultFields['order']['combine_places']);
             }

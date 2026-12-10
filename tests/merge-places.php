@@ -53,6 +53,37 @@ foreach ($fields->carriersWithOneDelivery() as $carrier) {
  check($merged['order']['combine_places']===['apply'=>1,'dimensions'=>'60*50*70']);
  check($merged['places']===$plain['places']);
 }
+// Магнит Пост: старые настройки доступны в общем блоке, вес передаётся в кг.
+$data['delivery_id'] = 'magnit';
+$options['wc_esl_shipping_export_form'] = [
+    'default-stt-dimensions-magnit' => '',
+    'combine-places-apply-magnit' => 'on',
+    'combine-places-dimensions-magnit' => '20*30*40',
+    'combine-places-weight-magnit' => '4.25',
+];
+$magnitSettings = $fields->settingsExportForOneDelivery('magnit')['export_stt_one_delivery'];
+check($magnitSettings['merge_in_one||checkbox||Объединить все грузовые места в одно по умолчанию'] === 'checked');
+check($magnitSettings['dimensions||text||Габариты итогового грузового места (Д*Ш*В), см'] === '20*30*40');
+check($magnitSettings['weight||text||Вес итогового грузового места в кг'] === '4.25');
+check(!isset($fields->exportFields('magnit')['order[combine_places]']));
+$saved = $method->invoke($object, $data);
+check($saved['order']['combine_places'] === ['apply' => 1, 'dimensions' => '20*30*40', 'weight' => '4.25']);
+check($saved['places'] === $plain['places']);
+
+$data['merge_places_present'] = '1';
+$data['order']['combine_places'] = ['apply' => 1, 'dimensions' => '15*25*35', 'weight' => '5.5'];
+$edited = $method->invoke($object, $data);
+check($edited['order']['combine_places'] === $data['order']['combine_places']);
+unset($data['order']['combine_places']['weight']);
+$olderForm = $method->invoke($object, $data);
+check($olderForm['order']['combine_places']['weight'] === '4.25');
+$data['order']['combine_places']['weight'] = '';
+$withoutWeight = $method->invoke($object, $data);
+check(!isset($withoutWeight['order']['combine_places']['weight']));
+$data['order']['combine_places'] = ['dimensions' => '15*25*35', 'weight' => '5.5'];
+$disabled = $method->invoke($object, $data);
+check(!isset($disabled['order']['combine_places']));
+
 check($fields->combinedPlaceDimensions('sdek',['default-stt-width-sdek'=>500])==='');
 // Разные длина и ширина: Д*Ш*В, см. Место без ID не исчезает.
 $options['wc_esl_shipping_export_form']=[];

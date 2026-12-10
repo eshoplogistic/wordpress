@@ -488,7 +488,7 @@ foreach ( (array) $wc_esl_placesItems as $wc_esl_placeRow ) {
                         $wc_esl_mergeHelper = new \eshoplogistic\WCEshopLogistic\Classes\Shipping\ExportFileds();
                         $wc_esl_mergeCarrier = $wc_esl_typeMethod['name'];
                         if (in_array($wc_esl_mergeCarrier, $wc_esl_mergeHelper->carriersWithOneDelivery(), true)):
-                            $wc_esl_mergeApplied = !empty($wc_esl_exportFormSettings['merge-in-one-' . $wc_esl_mergeCarrier]);
+                            $wc_esl_mergeApplied = $wc_esl_mergeHelper->combinedPlaceEnabled($wc_esl_mergeCarrier, (array) $wc_esl_exportFormSettings);
                             $wc_esl_mergeDimensions = $wc_esl_mergeHelper->combinedPlaceDimensions($wc_esl_mergeCarrier, (array) $wc_esl_exportFormSettings);
                         ?>
                         <div class="esl-merge-places">
@@ -503,6 +503,12 @@ foreach ( (array) $wc_esl_placesItems as $wc_esl_placeRow ) {
                                     <input class="form-value" id="esl-merge-dimensions" pattern="<?php echo esc_attr(\eshoplogistic\WCEshopLogistic\Helpers\PlaceDimensions::PATTERN); ?>" title="<?php echo esc_attr(\eshoplogistic\WCEshopLogistic\Helpers\PlaceDimensions::MESSAGE); ?>" name="order[combine_places][dimensions]" type="text" value="<?php echo esc_attr($wc_esl_mergeDimensions); ?>" placeholder="20*30*30" <?php disabled(!$wc_esl_mergeApplied); ?>>
                                     <p class="description">Габариты в сантиметрах, например: 20*30*30.</p>
                                 </div>
+                                <?php if ($wc_esl_mergeCarrier === 'magnit'): ?>
+                                    <div class="form-field">
+                                        <label class="label" for="esl-merge-weight">Вес итогового грузового места в кг</label>
+                                        <input class="form-value" id="esl-merge-weight" name="order[combine_places][weight]" type="text" inputmode="decimal" value="<?php echo esc_attr($wc_esl_exportFormSettings['combine-places-weight-magnit'] ?? ''); ?>" <?php disabled(!$wc_esl_mergeApplied); ?>>
+                                    </div>
+                                <?php endif; ?>
                             </div>
                         </div>
                         <?php endif; ?>
