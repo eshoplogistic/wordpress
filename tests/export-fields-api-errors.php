@@ -25,8 +25,9 @@ try {
                 $saved = ['selected_tariff' => ['code' => '136', 'name' => 'Сохранённый тариф', 'mode' => $mode, 'service' => $service]];
                 $result = $fields->exportFields($service, $saved, $order, $mode);
                 $delivery = $result['delivery'] ?? [];
-                if (($delivery['tariff||dnone'] ?? '') !== '136' || ($delivery['tariffView||text||Тариф'] ?? '') !== 'Сохранённый тариф') {
-                    throw new RuntimeException('Не сохранён тариф: ' . $scenario . ', ' . $service . ', ' . $mode);
+                $expectedLabel = $service === 'dpd' && $scenario === 'success' ? 'Тариф из справочника' : 'Сохранённый тариф';
+                if (($delivery['tariff||dnone'] ?? '') !== '136' || ($delivery['tariffView||text||Тариф'] ?? '') !== $expectedLabel) {
+                    throw new RuntimeException('Неверный код или название тарифа: ' . $scenario . ', ' . $service . ', ' . $mode);
                 }
                 // Старые заказы без сохранённых данных также должны открываться при сбое API.
                 $result = $fields->exportFields($service, [], $order, $mode);

@@ -781,7 +781,7 @@ class ExportFileds {
 			// и запрещаем его менять в форме выгрузки, как в moj_sklad (см. resolveOrderTariff()).
 			$tariffInfo = $this->resolveOrderTariff( $shippingMethods, $order, $deliveryType, $tariffs, $name );
 			$selectedTariffCode = $tariffInfo['code'];
-			$selectedTariffLabel = $tariffInfo['name'];
+			$selectedTariffLabel = (string) ( $tariffs[ $selectedTariffCode ] ?? $tariffInfo['name'] );
 
 			$produceTime = (string) ( $exportFormSettings['delivery-produce-time-dpd'] ?? '' );
 			$result = array(

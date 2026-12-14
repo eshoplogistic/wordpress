@@ -25,7 +25,14 @@ class UnloadingInfo
     {
         $unloadingOrder = new UnloadingOrder();
         $result = $unloadingOrder->infoOrder($orderId, $orderType);
-        $unloadingOrder->saveTrackingFromStatus($orderId, is_array($result) ? $result : []);
+        $dpdErrors = $orderType === 'dpd' ? array_merge(
+            (array) ($result['data']['errors'] ?? []),
+            (array) ($result['errors'] ?? []),
+            (array) ($result['state']['errors'] ?? [])
+        ) : [];
+        if (!$dpdErrors) {
+            $unloadingOrder->saveTrackingFromStatus($orderId, is_array($result) ? $result : []);
+        }
         $rows = '';
 
         $order = wc_get_order($orderId);
@@ -39,6 +46,17 @@ class UnloadingInfo
         $errorHtml = '';
         if (isset($result['data']['messages'])) {
             $errorHtml = '<div class="esl-info-alert esl-info-alert--error">' . esc_html($result['data']['messages']) . '</div>';
+        }
+        if ($dpdErrors) {
+            $messages = [];
+            array_walk_recursive($dpdErrors, static function ($value) use (&$messages) {
+                if (is_scalar($value) && trim((string) $value) !== '') {
+                    $messages[] = (string) $value;
+                }
+            });
+            if ($messages) {
+                $errorHtml .= '<div class="esl-info-alert esl-info-alert--error">' . esc_html(implode(' · ', array_unique($messages))) . '</div>';
+            }
         }
         if (isset($result['state']['number'])) {
             $rows .= '<div class="esl-info-row esl-info-row--copy"><span class="esl-info-row__label">' . esc_html__('Номер заказа:', 'eshoplogisticru') . '</span><span class="esl-info-row__value esl-copy-control"><input type="text" value="' . esc_attr($result['state']['number']) . '" id="copyText1" disabled><button id="copyBut1" class="button button-primary esl-copy-btn" onclick="copyToClipboard(copyText1, this)">' . esc_html__('Скопировать номер', 'eshoplogisticru') . '</button></span></div>';
@@ -58,7 +76,7 @@ class UnloadingInfo
         if (isset($result['order']['orderId'])) {
             $rows .= '<div class="esl-info-row"><span class="esl-info-row__label">' . esc_html__('Идентификатор заказа:', 'eshoplogisticru') . '</span><span class="esl-info-row__value">' . esc_html($result['order']['orderId']) . '</span></div>';
         }
-        if (isset($result['state'])) {
+        if (isset($result['state']['status']['description'])) {
             $rows .= '<div class="esl-info-row"><span class="esl-info-row__label">' . esc_html__('Текущий статус:', 'eshoplogisticru') . '</span><span class="esl-info-row__value"><span class="esl-status-badge">' . esc_html($result['state']['status']['description']) . '</span></span></div>';
         }
         if (isset($result['state']['service_status']['description'])) {

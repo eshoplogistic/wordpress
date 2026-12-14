@@ -606,7 +606,7 @@ class UnloadingOrder implements ModuleInterface
         // Остальные ТК: необязательный best-effort follow-up без отката — трек-номер
         // может прийти позже через периодический опрос статуса (Cron/UnloadingCron.php).
         sleep(3);
-        if ($deliveryId === 'baikal') {
+        if (in_array($deliveryId, ['baikal', 'dpd'], true)) {
             if (WC_ESL_FAKE_EXPORT) {
                 $dataGet['fake'] = 1;
             }
@@ -615,7 +615,8 @@ class UnloadingOrder implements ModuleInterface
             $resultGet = $eshopLogisticApi->apiExportCreateSdek($dataGet);
         }
         $status = $resultGet->data();
-        $statusHasErrors = $deliveryId === 'baikal' && (!empty($status['errors']) || !empty($status['state']['errors']));
+        $statusHasErrors = in_array($deliveryId, ['baikal', 'dpd'], true)
+            && (!empty($status['errors']) || !empty($status['state']['errors']));
         if (!$resultGet->hasErrors() && !$statusHasErrors) {
             $this->applyTrackingResult($orderShippingId, $shippingMethods, $status, $deliveryId);
         }
