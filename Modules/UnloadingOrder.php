@@ -1200,11 +1200,20 @@ class UnloadingOrder implements ModuleInterface
         }
 
         if ($deliveryId === 'pecom') {
+            $senderType = (string) ($defaultFields['sender']['identity']['type'] ?? '');
             // ПЭК ожидает отчество в identity.last_name, а фамилию в identity.patronymic.
-            if (($defaultFields['sender']['identity']['type'] ?? '') == '3') {
+            if ($senderType === '3') {
+                unset($defaultFields['sender']['requisites']);
                 $defaultFields['sender']['identity']['first_name'] = $defaultFields['sender']['name'];
                 $defaultFields['sender']['identity']['last_name'] = $defaultFields['sender']['patronymic'] ?? '';
                 $defaultFields['sender']['identity']['patronymic'] = $defaultFields['sender']['last_name'] ?? '';
+            } elseif (in_array($senderType, ['1', '2'], true)) {
+                $defaultFields['sender']['identity'] = array_intersect_key(
+                    $defaultFields['sender']['identity'],
+                    ['type' => true]
+                );
+                $defaultFields['sender']['name'] = $data['sender-name'];
+                unset($defaultFields['sender']['last_name'], $defaultFields['sender']['patronymic']);
             }
 
             if (isset($defaultFields['receiver']['company'])) {

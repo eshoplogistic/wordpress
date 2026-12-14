@@ -45,7 +45,7 @@ namespace {
         'name' => 'Иван',
         'last_name' => 'Иванов',
         'patronymic' => 'Иванович',
-        'identity' => ['type' => '3'],
+        'identity' => ['type' => '3', 'document_type' => 'passport', 'number' => '001'],
         'requisites' => ['name' => 'Отправитель ИП', 'inn' => '123'],
     ];
     $data['receiver'] = [
@@ -72,8 +72,10 @@ namespace {
     check(array_column($requests, 'action') === ['create', 'get', 'get']);
     check($requests[2]['order_id'] === 'PEK-ID');
     check($requests[0]['sender']['identity'] === [
-        'type' => '3', 'first_name' => 'Иван', 'last_name' => 'Иванович', 'patronymic' => 'Иванов',
+        'type' => '3', 'document_type' => 'passport', 'number' => '001',
+        'first_name' => 'Иван', 'last_name' => 'Иванович', 'patronymic' => 'Иванов',
     ]);
+    check(!isset($requests[0]['sender']['requisites']));
     check(!isset($requests[0]['sender']['company']) && !isset($requests[0]['receiver']['requisites']['kpp']));
     check($requests[0]['receiver']['last_name'] === 'Петрова');
     check($requests[0]['delivery']['simplified_issuance'] === '1');
@@ -81,11 +83,17 @@ namespace {
     check($savedShipping['answer']['order']['id'] === 'PEK-ID');
     check($savedShipping['tracking'] === 'PEK-TRACK' && !isset($savedShipping['pending_confirmation']));
 
-    $data['sender'] = ['identity' => ['type' => '2', 'document_type' => 'driving_licence', 'number' => '001']];
+    $data['sender-name'] = 'Контакт отправителя';
     $data['receiver'] = ['company' => 'ООО "Получатель"', 'identity' => ['type' => '1'], 'requisites' => ['inn' => '7700']];
     $data['delivery'] = [];
-    $request = $method->invoke($object, $data);
-    check($request['sender']['identity'] === $data['sender']['identity']);
+    foreach (['1', '2'] as $senderType) {
+        $data['sender']['identity']['type'] = $senderType;
+        $request = $method->invoke($object, $data);
+        check($request['sender']['identity'] === ['type' => $senderType]);
+        check($request['sender']['requisites'] === $data['sender']['requisites']);
+        check($request['sender']['name'] === 'Контакт отправителя');
+        check(!isset($request['sender']['last_name']) && !isset($request['sender']['patronymic']));
+    }
     check($request['receiver']['name'] === 'ООО "Получатель"' && !isset($request['receiver']['company']));
     check($request['receiver']['requisites']['inn'] === '7700');
     check(!isset($request['delivery']['simplified_issuance']));

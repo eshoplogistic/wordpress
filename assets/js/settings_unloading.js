@@ -546,13 +546,13 @@ function eslToggleUnloadingFields(form, selector, visible) {
 }
 
 function eslSyncPecomFields(form) {
-    const senderType = form.elements['sender[identity][type]'].value;
+    const senderIsIndividual = form.elements['sender[identity][type]'].value === '3';
     const receiverType = form.elements['receiver[identity][type]'].value;
     const smsIssuance = form.elements['delivery[simplified_issuance]'];
     const receiverIsIndividual = receiverType === '3';
 
-    eslToggleUnloadingFields(form, '.esl-pecom-sender-identity', senderType !== '3');
-    eslToggleUnloadingFields(form, '.esl-pecom-sender-requisites', senderType === '3');
+    eslToggleUnloadingFields(form, '.esl-pecom-sender-identity', senderIsIndividual);
+    eslToggleUnloadingFields(form, '.esl-pecom-sender-requisites', !senderIsIndividual);
     eslToggleUnloadingFields(form, '.esl-pecom-receiver-person', receiverIsIndividual);
     eslToggleUnloadingFields(form, '.esl-pecom-receiver-org', !receiverIsIndividual);
     eslToggleUnloadingFields(form, '.esl-pecom-receiver-identity', receiverIsIndividual && !smsIssuance.checked);

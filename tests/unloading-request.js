@@ -77,3 +77,27 @@ for (const [type, visibleGroups] of [
     }
 }
 console.log('OK: Delline recipient type controls documents, INN and legal form');
+
+const pecomSenderType = {value: '1'};
+const pecomSenderFields = {
+    '.esl-pecom-sender-identity': {input: {}, querySelector() { return this.input; }},
+    '.esl-pecom-sender-requisites': {input: {}, querySelector() { return this.input; }}
+};
+const pecomForm = {
+    elements: {
+        'sender[identity][type]': pecomSenderType,
+        'receiver[identity][type]': {value: '3'},
+        'delivery[simplified_issuance]': {checked: true}
+    },
+    querySelectorAll(selector) { return pecomSenderFields[selector] ? [pecomSenderFields[selector]] : []; }
+};
+for (const type of ['1', '3', '2', '3']) {
+    pecomSenderType.value = type;
+    context.eslSyncPecomFields(pecomForm);
+    for (const [selector, field] of Object.entries(pecomSenderFields)) {
+        const visible = type === '3' ? selector.endsWith('-identity') : selector.endsWith('-requisites');
+        assert.strictEqual(field.hidden, !visible);
+        assert.strictEqual(field.input.disabled, !visible);
+    }
+}
+console.log('OK: PEK sender type controls visibility and submission of documents and organization details');
