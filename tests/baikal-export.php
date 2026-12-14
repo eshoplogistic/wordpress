@@ -30,6 +30,7 @@ namespace {
     function wp_remote_post($url, $args) {
         check(str_ends_with($url, '/delivery/order'));
         $GLOBALS['requests'][] = $args['body'];
+        $GLOBALS['requestTimeouts'][] = $args['timeout'];
         return ['body' => json_encode(array_shift($GLOBALS['responses']))];
     }
 
@@ -86,12 +87,14 @@ namespace {
     ];
     $savedShipping = [];
     $requests = [];
+    $requestTimeouts = [];
     $responses = [
         ['http_status' => 200, 'data' => ['order' => ['id' => 'BAIKAL-ID']]],
         ['http_status' => 200, 'data' => ['order' => ['track_code' => 'BAIKAL-TRACK']]],
     ];
     $result = $object->params_delivery_init(json_encode($data));
     check(!$result->hasErrors() && array_column($requests, 'action') === ['create', 'get']);
+    check($requestTimeouts === [30, 10]);
     check($requests[1]['service'] === 'baikal' && $requests[1]['order_id'] === 'BAIKAL-ID');
     check($requests[0]['sender']['email'] === 'operator@example.com');
     check(!isset($requests[0]['sender']['company'], $requests[0]['delivery']['produce_date']));

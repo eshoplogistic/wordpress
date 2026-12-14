@@ -37,9 +37,13 @@ class WpHttpClient implements HttpClient
      */
 	public function post( $url, $body = null, $headers = [] )
 	{
+		$isOrderCreate = is_array( $body )
+			&& ($body['action'] ?? '') === 'create'
+			&& substr( $url, -strlen( '/delivery/order' ) ) === '/delivery/order';
+
 		$response = wp_remote_post( $url, [
 			'headers' => $headers,
-			'timeout' => apply_filters( 'wc_esl_http_post_timeout', 10 ),
+			'timeout' => apply_filters( 'wc_esl_http_post_timeout', $isOrderCreate ? 30 : 10 ),
 			'body' => $body
 		]);
 

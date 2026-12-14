@@ -13,6 +13,7 @@ namespace {
     function wc_update_order_item_meta($id, $key, $value) { $GLOBALS['savedShipping'] = json_decode($value, true); }
     function wp_remote_post($url, $args) {
         $GLOBALS['requests'][] = $args['body'];
+        $GLOBALS['requestTimeouts'][] = $args['timeout'];
         check(str_ends_with($url, '/delivery/order'));
         return ['body' => json_encode(array_shift($GLOBALS['responses']))];
     }
@@ -66,10 +67,12 @@ namespace {
 
     $savedShipping = [];
     $requests = [];
+    $requestTimeouts = [];
     $responses = [$create, $notReady, $confirmed];
     $result = $object->params_delivery_init(json_encode($data));
     check(!$result->hasErrors());
     check(array_column($requests, 'action') === ['create', 'get', 'get']);
+    check($requestTimeouts === [30, 10, 10]);
     check($requests[2]['order_id'] === 'PEK-ID');
     check($requests[0]['sender']['identity'] === [
         'type' => '3', 'document_type' => 'passport', 'number' => '001',
