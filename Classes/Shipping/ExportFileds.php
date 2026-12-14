@@ -774,9 +774,6 @@ class ExportFileds {
 			$tariffs          = $tariffs->hasErrors() ? array() : $tariffs->data();
 			$optionsRepository = new OptionsRepository();
 			$exportFormSettings = $optionsRepository->getOption('wc_esl_shipping_export_form');
-			$date = new DateTime();
-			$date->modify('+1 day');
-			$produce_date = $date->format('Y-m-d');
 			// Тариф не настраивается по умолчанию — показываем тот, что реально применён к заказу,
 			// и запрещаем его менять в форме выгрузки, как в moj_sklad (см. resolveOrderTariff()).
 			$tariffInfo = $this->resolveOrderTariff( $shippingMethods, $order, $deliveryType, $tariffs, $name );
@@ -790,7 +787,7 @@ class ExportFileds {
 					'costly||checkbox||Флаг «Ценный груз»' => ($exportFormSettings['order-costly-dpd'] ?? '') == 'on' ? 'checked' : '',
 				),
 				'delivery' => array(
-					'produce_date||date||Дата приёма груза' => $produce_date,
+					'produce_date||date||Дата приёма груза' => '',
 					'produce_time||select||Интервал времени передачи груза' => $this->selectOptions(
 						self::DPD_PRODUCE_TIMES,
 						self::DPD_PRODUCE_TIMES[ $produceTime ] ?? '9-18'
