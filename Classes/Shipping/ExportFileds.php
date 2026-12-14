@@ -237,6 +237,7 @@ class ExportFileds {
 					),
 					'requisites' => array(
 						'inn' => '',
+						'kpp' => '',
 					),
 				),
 				'delivery' => array(
@@ -761,6 +762,7 @@ class ExportFileds {
 				),
 				'receiver[requisites]' => array(
 					'inn||text||ИНН' => '',
+					'kpp||text||КПП' => '',
 				),
 			);
 		}

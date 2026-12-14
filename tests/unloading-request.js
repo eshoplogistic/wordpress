@@ -37,12 +37,19 @@ console.log('OK: malformed responses, HTTP/network failures, timeout, abort, API
 
 const passportFields = [{}, {}].map(() => ({input: {}, querySelector() { return this.input; }}));
 const innField = {input: {}, querySelector() { return this.input; }};
+const kppField = {input: {name: 'receiver[requisites][kpp]'}, querySelector() { return this.input; }};
 const baikalForm = {
     querySelectorAll(selector) {
-        return selector === '.esl-baikal-receiver-individual' ? passportFields : [innField];
+        return selector === '.esl-baikal-receiver-individual' ? passportFields : [innField, kppField];
     }
 };
-for (const [type, showsPassport, showsInn] of [['', false, false], ['1', true, false], ['9', false, true], ['5', false, true], ['1', true, false]]) {
+for (const [type, showsPassport, showsInn, showsKpp] of [
+    ['', false, false, false],
+    ['1', true, false, false],
+    ['5', false, true, true],
+    ['9', false, true, false],
+    ['1', true, false, false]
+]) {
     context.eslSyncBaikalReceiverType({value: type, closest: () => baikalForm});
     for (const field of passportFields) {
         assert.strictEqual(field.hidden, !showsPassport);
@@ -50,8 +57,10 @@ for (const [type, showsPassport, showsInn] of [['', false, false], ['1', true, f
     }
     assert.strictEqual(innField.hidden, !showsInn);
     assert.strictEqual(innField.input.disabled, !showsInn);
+    assert.strictEqual(kppField.hidden, !showsKpp);
+    assert.strictEqual(kppField.input.disabled, !showsKpp);
 }
-console.log('OK: Baikal recipient type controls visibility and submission of passport and INN fields');
+console.log('OK: Baikal recipient type controls visibility and submission of passport, INN and KPP fields');
 
 const dellineFields = Object.fromEntries(
     ['individual', 'organization', 'legal'].map(group => [

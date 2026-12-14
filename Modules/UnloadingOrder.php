@@ -1173,7 +1173,9 @@ class UnloadingOrder implements ModuleInterface
                 unset($defaultFields['sender']['company']);
             }
             $receiverType = (string) ($defaultFields['receiver']['identity']['type'] ?? '');
-            unset($defaultFields['receiver']['requisites']['kpp']);
+            if ($receiverType === '9') {
+                unset($defaultFields['receiver']['requisites']['kpp']);
+            }
             if ($receiverType !== '1') {
                 unset($defaultFields['receiver']['identity']['passport_series'], $defaultFields['receiver']['identity']['passport_number']);
             }

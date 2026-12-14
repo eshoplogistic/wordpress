@@ -622,7 +622,7 @@ window.addEventListener('load', function () {
     document.querySelectorAll('#unloading_form select[name="sender[legal]"]').forEach(eslSyncBaikalSenderLegal);
 });
 
-// Байкал Сервис: физлицо указывает паспорт, ИП и организации — ИНН.
+// Байкал Сервис: физлицо указывает паспорт, ИП — ИНН, юрлицо — ИНН и КПП.
 function eslSyncBaikalReceiverType(select) {
     let form = select.closest('#unloading_form');
     if (!form) {
@@ -638,8 +638,9 @@ function eslSyncBaikalReceiverType(select) {
         field.querySelector('.form-value').disabled = field.hidden;
     });
     form.querySelectorAll('.esl-baikal-receiver-org').forEach(function (field) {
-        field.hidden = !showOrg;
-        field.querySelector('.form-value').disabled = field.hidden;
+        const input = field.querySelector('.form-value');
+        field.hidden = !showOrg || (value === '9' && input.name === 'receiver[requisites][kpp]');
+        input.disabled = field.hidden;
     });
 }
 

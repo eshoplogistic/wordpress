@@ -51,10 +51,12 @@ namespace {
     $form = $fields->exportFields('baikal');
     $recipientTypes = $form['receiver[identity]']['type||select||Тип получателя'];
     check($recipientTypes['']['selected'] && !$recipientTypes[9]['selected']);
-    check($form['receiver[requisites]'] === ['inn||text||ИНН' => '']);
+    check($form['receiver[requisites]'] === ['inn||text||ИНН' => '', 'kpp||text||КПП' => '']);
     check(!isset($form['order']['content||text||Характер груза']));
     check(array_keys($form['delivery[location_from][pick_up_data]']) === ['date||date||Дата забора груза']);
-    check(!str_contains($fields->renderTabFields('baikal'), 'receiver-type-baikal'));
+    $settingsHtml = $fields->renderTabFields('baikal');
+    check(!str_contains($settingsHtml, 'receiver-type-baikal'));
+    check(!str_contains($settingsHtml, 'КПП'));
     $wc_esl_typeMethod = ['name' => 'baikal'];
     $wc_esl_address = ['first_name' => 'Иван', 'last_name' => 'Иванов'];
     $wc_esl_sectionFields = array_intersect_key($form, array_flip(['receiver[identity]', 'receiver[requisites]']));
@@ -63,8 +65,8 @@ namespace {
     $receiverHtml = ob_get_clean();
     check(str_contains($receiverHtml, 'name="receiver-name" type="text"'));
     check(str_contains($receiverHtml, 'value="Иван Иванов"'));
-    check(substr_count($receiverHtml, ' disabled>') === 3);
-    check(!str_contains($receiverHtml, 'receiver[requisites][kpp]'));
+    check(substr_count($receiverHtml, ' disabled>') === 4);
+    check(str_contains($receiverHtml, 'name="receiver[requisites][kpp]"'));
 
     $request = $method->invoke($object, $data);
     check($request['sender']['email'] === 'baikal@example.com');
@@ -74,7 +76,7 @@ namespace {
     $data['sender'] = ['legal' => '2', 'identity' => ['series' => '001']];
     $data['receiver'] = [
         'identity' => ['type' => '9', 'passport_series' => '001', 'passport_number' => '002'],
-        'requisites' => ['inn' => '123', 'kpp' => '456'],
+        'requisites' => ['inn' => '123', 'kpp' => '012345678'],
     ];
     $data['pick_up'] = '1';
     $data['delivery'] = [
@@ -129,9 +131,11 @@ namespace {
     check($request['sender']['email'] === 'store@example.com');
 
     $data['receiver']['identity']['type'] = '5';
+    $data['sender'] = ['legal' => '1', 'requisites' => ['kpp' => '987654321']];
     $request = $method->invoke($object, $data);
     check($request['receiver']['identity'] === ['type' => '5']);
-    check($request['receiver']['requisites'] === ['inn' => '123']);
+    check($request['receiver']['requisites'] === ['inn' => '123', 'kpp' => '012345678']);
+    check($request['sender']['requisites']['kpp'] === '987654321');
 
     $data['receiver']['identity']['type'] = '1';
     $request = $method->invoke($object, $data);
