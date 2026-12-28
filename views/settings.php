@@ -795,82 +795,6 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
 
                                         </div>
                                         </section>
-                                        <section class="card esl-extra-section" aria-labelledby="esl-extra-cron-title">
-                                        <h3 class="card-header" id="esl-extra-cron-title">
-		                                    <?php esc_html_e( 'Планировщик обновления статусов', 'eshoplogisticru' ) ?>
-                                        </h3>
-                                        <div class="card-body">
-
-                                        <div class="input-group">
-                                            <label for="esl-extra-cronStatusEnable" class="col-sm-4 col-form-label">
-			                                    <?php esc_html_e( 'Включить планировщик обновления статусов заказа', 'eshoplogisticru' ) ?>
-                                            </label>
-		                                    <?php
-		                                    $cronStatusEnable = '';
-		                                    if ( isset( $add_form['cronStatusEnable'] ) ) {
-			                                    $cronStatusEnable = $add_form['cronStatusEnable'];
-		                                    }
-		                                    ?>
-                                            <input
-                                                    type="checkbox"
-                                                    placeholder="<?php esc_html_e( 'Включить планировщик обновления статусов заказа', 'eshoplogisticru' ) ?>"
-                                                    id="esl-extra-cronStatusEnable" name="cronStatusEnable"
-                                                    class="col-sm-8 form-control checkbox"
-		                                    <?php echo ( $cronStatusEnable == 'true' ) ? 'checked=checked' : ''; ?>
-                                            />
-                                        </div>
-
-                                        <div class="input-group">
-                                            <label for="esl-extra-statusEnd" class="col-sm-4 col-form-label">
-			                                    <?php esc_html_e( 'Статусы заказов для работы планировщика', 'eshoplogisticru' ) ?>
-                                            </label>
-		                                    <?php
-		                                    $statusEnd = array();
-                                            if(isset($add_form['statusEnd']) && !is_array($add_form['statusEnd'])){
-	                                            $statusEnd[] = $add_form['statusEnd'];
-                                            }elseif ( isset( $add_form['statusEnd'] ) ) {
-			                                    $statusEnd = $add_form['statusEnd'];
-		                                    }
-		                                    ?>
-
-                                            <select id="esl-extra-statusEnd" name="statusEnd" multiple="multiple">
-		                                        <?php
-		                                        foreach ( $status_wp as $value => $label ) {
-                                                    if($value == 'wc-completed' || $value == 'wc-cancelled' || $value == 'wc-refunded' || $value == 'wc-failed'  || $value == 'wc-test-status' || $value == 'wc-checkout-draft')
-                                                        continue;
-
-			                                        $selected = ( in_array( $value, $statusEnd ) ) ? 'selected' : '';
-			                                        echo '<option value="' . esc_attr( $value ) . '"' . esc_attr($selected) . '>' . esc_attr($label) . '</option>';
-		                                        }
-		                                        ?>
-                                            </select>
-
-                                        </div>
-
-                                        <div class="input-group">
-                                            <label for="esl-extra-cronStatusTime" class="col-sm-4 col-form-label">
-			                                    <?php esc_html_e( 'Период обновления планировщика (в минутах)', 'eshoplogisticru' ) ?>
-                                            </label>
-		                                    <?php
-		                                    $cronStatusTime = '';
-		                                    if ( isset( $add_form['cronStatusTime'] ) ) {
-			                                    $cronStatusTime = $add_form['cronStatusTime'];
-                                                if($cronStatusTime < 60)
-                                                    $cronStatusTime = 60;
-		                                    }
-		                                    ?>
-                                            <input
-                                                    type="number"
-                                                    placeholder="<?php esc_html_e( 'Период обновления планировщика (в минутах)', 'eshoplogisticru' ) ?>"
-                                                    id="esl-extra-cronStatusTime" name="cronStatusTime"
-                                                    class="col-sm-8 form-control"
-                                                    min="60"
-                                                    value="<?php echo esc_attr( $cronStatusTime ) ?>"
-                                            />
-                                        </div>
-
-                                        </div>
-                                        </section>
                                         <div class="esl-extra-actions">
                                         <button class="btn btn-primary" type="submit">
 											<?php esc_html_e( 'Сохранить', 'eshoplogisticru' ) ?>
@@ -1542,6 +1466,88 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
 
                         </div>
                         <?php include __DIR__ . '/settings-autoexport.php'; ?>
+                                        <?php // Поля - в форме «Дополнительные настройки» (#eslAddForm, опция add_form) через атрибут form: так их читает Cron/UnloadingCron. ?>
+                                        <section class="card esl-extra-section" id="eslCronStatusWrap" aria-labelledby="esl-extra-cron-title">
+                                        <h3 class="card-header" id="esl-extra-cron-title">
+		                                    <?php esc_html_e( 'Планировщик обновления статусов', 'eshoplogisticru' ) ?>
+                                        </h3>
+                                        <div class="card-body">
+
+                                        <div class="input-group">
+                                            <label for="esl-extra-cronStatusEnable" class="col-sm-4 col-form-label">
+			                                    <?php esc_html_e( 'Включить планировщик обновления статусов заказа', 'eshoplogisticru' ) ?>
+                                            </label>
+		                                    <?php
+		                                    $cronStatusEnable = '';
+		                                    if ( isset( $add_form['cronStatusEnable'] ) ) {
+			                                    $cronStatusEnable = $add_form['cronStatusEnable'];
+		                                    }
+		                                    ?>
+                                            <input
+                                                    type="checkbox"
+                                                    placeholder="<?php esc_html_e( 'Включить планировщик обновления статусов заказа', 'eshoplogisticru' ) ?>"
+                                                    id="esl-extra-cronStatusEnable" name="cronStatusEnable" form="eslAddForm"
+                                                    class="col-sm-8 form-control checkbox"
+		                                    <?php echo ( $cronStatusEnable == 'true' ) ? 'checked=checked' : ''; ?>
+                                            />
+                                        </div>
+
+                                        <div class="input-group">
+                                            <label for="esl-extra-statusEnd" class="col-sm-4 col-form-label">
+			                                    <?php esc_html_e( 'Статусы заказов для работы планировщика', 'eshoplogisticru' ) ?>
+                                            </label>
+		                                    <?php
+		                                    $statusEnd = array();
+                                            if(isset($add_form['statusEnd']) && !is_array($add_form['statusEnd'])){
+	                                            $statusEnd[] = $add_form['statusEnd'];
+                                            }elseif ( isset( $add_form['statusEnd'] ) ) {
+			                                    $statusEnd = $add_form['statusEnd'];
+		                                    }
+		                                    ?>
+
+                                            <select id="esl-extra-statusEnd" name="statusEnd" form="eslAddForm" multiple="multiple">
+		                                        <?php
+		                                        foreach ( $status_wp as $value => $label ) {
+                                                    if($value == 'wc-completed' || $value == 'wc-cancelled' || $value == 'wc-refunded' || $value == 'wc-failed'  || $value == 'wc-test-status' || $value == 'wc-checkout-draft')
+                                                        continue;
+
+			                                        $selected = ( in_array( $value, $statusEnd ) ) ? 'selected' : '';
+			                                        echo '<option value="' . esc_attr( $value ) . '"' . esc_attr($selected) . '>' . esc_attr($label) . '</option>';
+		                                        }
+		                                        ?>
+                                            </select>
+
+                                        </div>
+
+                                        <div class="input-group">
+                                            <label for="esl-extra-cronStatusTime" class="col-sm-4 col-form-label">
+			                                    <?php esc_html_e( 'Период обновления планировщика (в минутах)', 'eshoplogisticru' ) ?>
+                                            </label>
+		                                    <?php
+		                                    $cronStatusTime = '';
+		                                    if ( isset( $add_form['cronStatusTime'] ) ) {
+			                                    $cronStatusTime = $add_form['cronStatusTime'];
+                                                if($cronStatusTime < 60)
+                                                    $cronStatusTime = 60;
+		                                    }
+		                                    ?>
+                                            <input
+                                                    type="number"
+                                                    placeholder="<?php esc_html_e( 'Период обновления планировщика (в минутах)', 'eshoplogisticru' ) ?>"
+                                                    id="esl-extra-cronStatusTime" name="cronStatusTime" form="eslAddForm"
+                                                    class="col-sm-8 form-control"
+                                                    min="60"
+                                                    value="<?php echo esc_attr( $cronStatusTime ) ?>"
+                                            />
+                                        </div>
+
+                                        <div class="esl-extra-actions">
+                                        <button class="btn btn-primary" type="submit" form="eslAddForm">
+											<?php esc_html_e( 'Сохранить', 'eshoplogisticru' ) ?>
+                                        </button>
+                                        </div>
+                                        </div>
+                                        </section>
 	                <?php endif; ?>
 
                     </div>

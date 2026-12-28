@@ -135,7 +135,15 @@ $wc_esl_aeNoStatus  = array( 'wc-checkout-draft', 'wc-test-status' );
             </div>
 
             <p class="esl-autoexport-note">
-                <?php esc_html_e( 'Журнал запусков: WooCommerce → Статус → Запланированные действия, группа wc-esl-autoexport.', 'eshoplogisticru' ); ?>
+                <?php
+                // Поиск по имени задачи (wc_esl_autoexport_*): фильтра по группе через адрес у страницы нет.
+                $wc_esl_autoexport_log_url = admin_url( 'admin.php?page=wc-status&tab=action-scheduler&s=wc_esl_autoexport' );
+                printf(
+                    /* translators: %s: ссылка на страницу «Запланированные действия» WooCommerce */
+                    esc_html__( 'Журнал запусков: %s, группа wc-esl-autoexport.', 'eshoplogisticru' ),
+                    '<a href="' . esc_url( $wc_esl_autoexport_log_url ) . '">' . esc_html__( 'WooCommerce → Статус → Запланированные действия', 'eshoplogisticru' ) . '</a>' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ссылка собрана из esc_url() и esc_html__()
+                );
+                ?>
             </p>
             <button class="btn btn-primary float-end" type="submit"><?php esc_html_e( 'Сохранить', 'eshoplogisticru' ); ?></button>
         </form>

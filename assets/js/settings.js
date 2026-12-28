@@ -1022,8 +1022,11 @@ function eslRun() {
 			let form = _self.addForm;
 			if (form.getAttribute('aria-busy') === 'true') return;
 			let result = [];
-			form.querySelectorAll('.checkbox').forEach( element => {
-				element.value = element.checked
+			// form.elements - и поля вне формы с form="eslAddForm" (планировщик статусов на вкладке «Выгрузка заказов»)
+			Array.from(form.elements).forEach( element => {
+				if (element.classList && element.classList.contains('checkbox')) {
+					element.value = element.checked
+				}
 			})
 
 			let data = new FormData(form);
@@ -1032,8 +1035,11 @@ function eslRun() {
 			}
 
 			form.setAttribute('aria-busy', 'true');
-			form.querySelectorAll('button[type="submit"]').forEach(button => { button.disabled = true; });
-			PreloaderEsl.show(_self.addWrapperSelector);
+			_self.addFormButtons().forEach(button => { button.disabled = true; });
+			// Прелоадер - в карточке, где нажали «Сохранить» (у формы вторая кнопка - в планировщике статусов)
+			let submitter = event.submitter;
+			_self.addPreloaderSelector = (submitter && submitter.closest('#eslCronStatusWrap')) ? '#eslCronStatusWrap' : _self.addWrapperSelector;
+			PreloaderEsl.show(_self.addPreloaderSelector);
 
 			_self.changeAddForm(result);
 		},
@@ -1050,11 +1056,15 @@ function eslRun() {
 			}));
 		},
 
+		addFormButtons: function () {
+			return Array.from(this.addForm.elements).filter(el => el.type === 'submit');
+		},
+
 		callbackChangeAddForm: function (response) {
 			let _self = this._self;
-			PreloaderEsl.hide(_self.addWrapperSelector);
+			PreloaderEsl.hide(_self.addPreloaderSelector || _self.addWrapperSelector);
 			_self.addForm.removeAttribute('aria-busy');
-			_self.addForm.querySelectorAll('button[type="submit"]').forEach(button => { button.disabled = false; });
+			_self.addFormButtons().forEach(button => { button.disabled = false; });
 			if (!response) {
 				PushEsl.error('Не удалось сохранить дополнительные настройки. Повторите попытку.');
 				return;

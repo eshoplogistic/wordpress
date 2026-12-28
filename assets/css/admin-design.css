@@ -60,7 +60,8 @@
 
 @media (min-width: 1600px) {
     #wcEslSettings #eslExportForm,
-    #wcEslSettings #eslAddForm .card-body {
+    #wcEslSettings #eslAddForm .card-body,
+    #wcEslSettings #eslCronStatusWrap .card-body {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 420px));
         column-gap: 40px;
@@ -70,20 +71,23 @@
     #wcEslSettings #eslExportForm > :is(p, hr, button) { grid-column: 1 / -1; justify-self: start; }
     #wcEslSettings #eslExportForm > hr { width: 100%; margin: 0; }
     #wcEslSettings #eslExportForm > .input-group,
-    #wcEslSettings #eslAddForm .card-body > .input-group {
+    #wcEslSettings #eslAddForm .card-body > .input-group,
+    #wcEslSettings #eslCronStatusWrap .card-body > .input-group {
         display: grid;
         grid-template-columns: minmax(0, 420px);
         gap: 8px;
         margin: 0;
     }
     #wcEslSettings #eslExportForm > .input-group > *,
-    #wcEslSettings #eslAddForm .card-body > .input-group > * {
+    #wcEslSettings #eslAddForm .card-body > .input-group > *,
+    #wcEslSettings #eslCronStatusWrap .card-body > .input-group > * {
         grid-column: 1;
         max-width: 100%;
         width: 100%;
         margin-left: 0;
     }
-    #wcEslSettings #eslAddForm .card-body > .input-group > input[type="checkbox"] { width: 20px; }
+    #wcEslSettings #eslAddForm .card-body > .input-group > input[type="checkbox"],
+    #wcEslSettings #eslCronStatusWrap .card-body > .input-group > input[type="checkbox"] { width: 20px; }
     #wcEslSettings #eslCarrierTabsWrap .tab-pane.active {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 420px));
@@ -110,7 +114,8 @@
     }
     #wcEslSettings #eslCarrierTabsWrap .tab-pane .form-group.row > .col-form-label,
     #wcEslSettings #eslExportForm > .input-group > .col-form-label,
-    #wcEslSettings #eslAddForm .card-body > .input-group > .col-form-label {
+    #wcEslSettings #eslAddForm .card-body > .input-group > .col-form-label,
+    #wcEslSettings #eslCronStatusWrap .card-body > .input-group > .col-form-label {
         min-height: 0;
         padding-top: 0;
         padding-bottom: 0;
@@ -324,7 +329,8 @@ tr:has([id^="woocommerce_wc_esl_"]) > :is(th, td) { padding: 20px; }
 }
 
 /* Boolean settings: keep the caption and its switch together. */
-#wcEslSettings #eslAddForm .card-body > .input-group:has(> input[type="checkbox"]) {
+#wcEslSettings #eslAddForm .card-body > .input-group:has(> input[type="checkbox"]),
+#wcEslSettings #eslCronStatusWrap .card-body > .input-group:has(> input[type="checkbox"]) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 44px;
     align-items: center;
@@ -333,7 +339,8 @@ tr:has([id^="woocommerce_wc_esl_"]) > :is(th, td) { padding: 20px; }
     max-width: 420px;
     min-height: 48px;
 }
-#wcEslSettings #eslAddForm .card-body > .input-group:has(> input[type="checkbox"]) > .col-form-label {
+#wcEslSettings #eslAddForm .card-body > .input-group:has(> input[type="checkbox"]) > .col-form-label,
+#wcEslSettings #eslCronStatusWrap .card-body > .input-group:has(> input[type="checkbox"]) > .col-form-label {
     grid-column: 1;
     min-height: 0;
     max-width: none;
@@ -344,6 +351,7 @@ tr:has([id^="woocommerce_wc_esl_"]) > :is(th, td) { padding: 20px; }
     line-height: 1.5;
 }
 #wcEslSettings #eslAddForm .card-body > .input-group > input[type="checkbox"],
+#wcEslSettings #eslCronStatusWrap .card-body > .input-group > input[type="checkbox"],
 #wcEslSettings #eslCarrierTabsWrap input[type="checkbox"] {
     appearance: none;
     -webkit-appearance: none;
@@ -368,6 +376,7 @@ tr:has([id^="woocommerce_wc_esl_"]) > :is(th, td) { padding: 20px; }
     transition: background-color .18s, border-color .18s;
 }
 #wcEslSettings #eslAddForm .card-body > .input-group > input[type="checkbox"]::before,
+#wcEslSettings #eslCronStatusWrap .card-body > .input-group > input[type="checkbox"]::before,
 #wcEslSettings #eslCarrierTabsWrap input[type="checkbox"]::before {
     content: "";
     position: absolute;
@@ -383,18 +392,23 @@ tr:has([id^="woocommerce_wc_esl_"]) > :is(th, td) { padding: 20px; }
     transition: transform .18s;
 }
 #wcEslSettings #eslAddForm .card-body > .input-group > input[type="checkbox"]:checked,
+#wcEslSettings #eslCronStatusWrap .card-body > .input-group > input[type="checkbox"]:checked,
 #wcEslSettings #eslCarrierTabsWrap input[type="checkbox"]:checked {
     background: var(--esl-accent);
     border-color: var(--esl-accent);
 }
 #wcEslSettings #eslAddForm .card-body > .input-group > input[type="checkbox"]:checked::before,
+#wcEslSettings #eslCronStatusWrap .card-body > .input-group > input[type="checkbox"]:checked::before,
 #wcEslSettings #eslCarrierTabsWrap input[type="checkbox"]:checked::before { transform: translateX(20px); }
 #wcEslSettings #eslAddForm input[type="checkbox"]:disabled,
+#wcEslSettings #eslCronStatusWrap input[type="checkbox"]:disabled,
 #wcEslSettings #eslCarrierTabsWrap input[type="checkbox"]:disabled { opacity: .5; cursor: not-allowed; }
 @media (forced-colors: active) {
     #wcEslSettings #eslAddForm .card-body > .input-group > input[type="checkbox"],
+    #wcEslSettings #eslCronStatusWrap .card-body > .input-group > input[type="checkbox"],
     #wcEslSettings #eslCarrierTabsWrap input[type="checkbox"] { appearance: auto; }
     #wcEslSettings #eslAddForm input[type="checkbox"]::before,
+    #wcEslSettings #eslCronStatusWrap input[type="checkbox"]::before,
     #wcEslSettings #eslCarrierTabsWrap input[type="checkbox"]::before { display: none; }
 }
 
@@ -460,19 +474,22 @@ tr:has([id^="woocommerce_wc_esl_"]) > :is(th, td) { padding: 20px; }
 @media (max-width: 782px) { #eslNotifications { top: 60px; right: 16px; } }
 @media (prefers-reduced-motion: reduce) { #eslNotifications .esl-notifications__item { animation: none; } }
 
-#wcEslSettings #eslAddForm .card-body > .input-group.esl-loader-image {
+#wcEslSettings #eslAddForm .card-body > .input-group.esl-loader-image,
+#wcEslSettings #eslCronStatusWrap .card-body > .input-group.esl-loader-image {
     display: grid;
     grid-template-columns: 96px minmax(0, 1fr);
     align-items: center;
     gap: 12px 16px;
     max-width: 420px;
 }
-#wcEslSettings #eslAddForm .card-body > .esl-loader-image > .col-form-label {
+#wcEslSettings #eslAddForm .card-body > .esl-loader-image > .col-form-label,
+#wcEslSettings #eslCronStatusWrap .card-body > .esl-loader-image > .col-form-label {
     grid-column: 1 / -1;
     min-height: 0;
     padding: 0;
 }
-#wcEslSettings #eslAddForm .card-body > .esl-loader-image > img {
+#wcEslSettings #eslAddForm .card-body > .esl-loader-image > img,
+#wcEslSettings #eslCronStatusWrap .card-body > .esl-loader-image > img {
     grid-column: 1;
     width: 96px;
     height: 96px;
@@ -485,7 +502,8 @@ tr:has([id^="woocommerce_wc_esl_"]) > :is(th, td) { padding: 20px; }
     border-radius: 10px;
     background: var(--esl-bg-soft);
 }
-#wcEslSettings #eslAddForm .card-body > .esl-loader-image > .ml-1 {
+#wcEslSettings #eslAddForm .card-body > .esl-loader-image > .ml-1,
+#wcEslSettings #eslCronStatusWrap .card-body > .esl-loader-image > .ml-1 {
     grid-column: 2;
     display: flex;
     align-items: center;
@@ -493,18 +511,23 @@ tr:has([id^="woocommerce_wc_esl_"]) > :is(th, td) { padding: 20px; }
     gap: 8px;
     margin: 0 !important;
 }
-#wcEslSettings #eslAddForm .esl-loader-image .button {
+#wcEslSettings #eslAddForm .esl-loader-image .button,
+#wcEslSettings #eslCronStatusWrap .esl-loader-image .button {
     min-height: 36px;
     padding: 0 12px;
     line-height: 34px;
     border-radius: 8px;
 }
-#wcEslSettings #eslAddForm .card-body > .esl-loader-image:has(> img[src=""]) > .ml-1 { grid-column: 1 / -1; }
-#wcEslSettings #eslAddForm .esl-loader-image:has(> img[src=""]) .remove_image_button { display: none; }
+#wcEslSettings #eslAddForm .card-body > .esl-loader-image:has(> img[src=""]) > .ml-1,
+#wcEslSettings #eslCronStatusWrap .card-body > .esl-loader-image:has(> img[src=""]) > .ml-1 { grid-column: 1 / -1; }
+#wcEslSettings #eslAddForm .esl-loader-image:has(> img[src=""]) .remove_image_button,
+#wcEslSettings #eslCronStatusWrap .esl-loader-image:has(> img[src=""]) .remove_image_button { display: none; }
 
 /* The extra settings share one form and one save request across all cards. */
-#wcEslSettings #eslAddForm { position: relative; }
-#wcEslSettings #eslAddForm > .esl-preloader { border-radius: 14px; }
+#wcEslSettings #eslAddForm,
+#wcEslSettings #eslCronStatusWrap { position: relative; }
+#wcEslSettings #eslAddForm > .esl-preloader,
+#wcEslSettings #eslCronStatusWrap > .esl-preloader { border-radius: 14px; }
 
 @media (min-width: 783px) and (max-width: 1000px) {
     .modal-esl form #content1 .form-box,
