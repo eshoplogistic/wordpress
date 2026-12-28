@@ -107,6 +107,103 @@ function isNumeric(value) {
         return type;
     }
 
+    /**
+     * Скелетон «Рассчитываем стоимость доставки…» над кнопкой выбора службы, пока виджет
+     * считает службы (от отправки параметров до результата). Как в checkout_frame_block.js;
+     * стиль - здесь же, а не в style.css: тот кэшируется браузером по WC_ESL_VERSION.
+     */
+    let calcLoaderTimer = null;
+    function showCalcLoader() {
+        const wraps = document.querySelectorAll('.wc-esl-terminals__container.wc-esl-terminals__frame');
+        if (!wraps.length) {
+            return;
+        }
+        if (!document.getElementById('wc-esl-calc-loader-style')) {
+            const style = document.createElement('style');
+            style.id = 'wc-esl-calc-loader-style';
+            // Скелетон на месте будущего текста «Всего доступно N служб…» - как заглушки
+            // WooCommerce Blocks при загрузке итогов.
+            style.textContent = '.wc-esl-calc-loader{display:flex;flex-direction:column;gap:8px;margin:0 0 14px;max-width:420px}'
+                + '.wc-esl-calc-loader__line{display:block;height:12px;border-radius:4px;'
+                + 'background:linear-gradient(90deg,rgba(0,0,0,.06) 25%,rgba(0,0,0,.13) 37%,rgba(0,0,0,.06) 63%);'
+                + 'background-size:400% 100%;animation:esl-calc-shimmer 1.4s ease infinite}'
+                + '.wc-esl-calc-loader__line:nth-child(1){width:55%}.wc-esl-calc-loader__line:nth-child(2){width:90%}'
+                + '.wc-esl-calc-loader__sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}'
+                + '@keyframes esl-calc-shimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}'
+                + '@media (prefers-reduced-motion:reduce){.wc-esl-calc-loader__line{animation:none}}';
+            document.head.appendChild(style);
+        }
+        wraps.forEach(function (wrap) {
+            let el = wrap.querySelector(':scope > .wc-esl-calc-loader');
+            if (!el) {
+                el = document.createElement('div');
+                el.className = 'wc-esl-calc-loader';
+                el.setAttribute('role', 'status');
+                el.innerHTML = '<span class="wc-esl-calc-loader__line" aria-hidden="true"></span><span class="wc-esl-calc-loader__line" aria-hidden="true"></span><span class="wc-esl-calc-loader__sr">Рассчитываем стоимость доставки…</span>';
+                wrap.insertBefore(el, wrap.firstChild);
+            }
+            el.style.display = '';
+            // Скелетон стоит на месте текста «Всего доступно N служб…»: уже показанный
+            // текст на время расчёта прячем, после расчёта он возвращается.
+            wrap.querySelectorAll('.esl_desct_delivery').forEach(function (desc) {
+                if (desc.style.display !== 'none') {
+                    desc.dataset.eslHiddenByLoader = '1';
+                    desc.style.display = 'none';
+                }
+            });
+        });
+        clearTimeout(calcLoaderTimer);
+        // Страховка: если виджет так и не ответил, строка не висит бесконечно.
+        calcLoaderTimer = setTimeout(hideCalcLoader, 20000);
+    }
+
+    // Пока виджет считает службы, новые параметры он запоминает, но расчёт по ним не
+    // запускает и потом показывает результат по старым (SDK: sendAllRequest выходит,
+    // если loading). Параметры, отправленные во время расчёта, плагин повторяет сам,
+    // как только придёт ответ, а этот устаревший ответ не показывает.
+    let paramsInFlightKey = null;
+    let paramsInFlightAt = 0;
+    let queuedParams = null;
+
+    function sendParamsToWidget(widget, detail) {
+        const key = JSON.stringify(detail);
+        const busy = paramsInFlightKey !== null && Date.now() - paramsInFlightAt < 30000;
+        if (busy && key !== paramsInFlightKey) {
+            queuedParams = { widget: widget, detail: JSON.parse(key) };
+        } else if (!busy) {
+            paramsInFlightKey = key;
+            paramsInFlightAt = Date.now();
+        }
+        showCalcLoader();
+        widget.dispatchEvent(new CustomEvent('eShopLogisticWidgetCart:updateParamsRequest', {
+            detail: detail
+        }));
+    }
+
+    // Вызывается первым в обработчиках результата. true - результат устарел,
+    // отложенные параметры отправлены заново, обрабатывать результат не нужно.
+    function flushQueuedParams() {
+        paramsInFlightKey = null;
+        if (!queuedParams) {
+            return false;
+        }
+        const q = queuedParams;
+        queuedParams = null;
+        sendParamsToWidget(q.widget, q.detail);
+        return true;
+    }
+
+    function hideCalcLoader() {
+        clearTimeout(calcLoaderTimer);
+        document.querySelectorAll('.wc-esl-calc-loader').forEach(function (el) {
+            el.style.display = 'none';
+        });
+        document.querySelectorAll('.esl_desct_delivery[data-esl-hidden-by-loader]').forEach(function (desc) {
+            delete desc.dataset.eslHiddenByLoader;
+            desc.style.display = '';
+        });
+    }
+
     function preload(selector, status = true) {
         let element = $(selector);
 
@@ -822,22 +919,20 @@ function isNumeric(value) {
                 }
                 document.body.classList.add('load')
                 document.body.classList.remove("loaded_hiding")
-                widget.dispatchEvent(new CustomEvent('eShopLogisticWidgetCart:updateParamsRequest', {
-                    detail: {
-                        settlement: settlement,
-                        requestParams: window.wcEslSenderCities.params(params)
-                    }
-                }))
+                sendParamsToWidget(widget, {
+                    settlement: settlement,
+                    requestParams: window.wcEslSenderCities.params(params)
+                })
             } else {
                 widget.addEventListener('eShopLogisticWidgetCart:onLoadApp', (event) => {
+                    if (window.eslLoadAppParamsSent) return
+                    window.eslLoadAppParamsSent = true
                     document.body.classList.add('load')
                     document.body.classList.remove("loaded_hiding")
-                    widget.dispatchEvent(new CustomEvent('eShopLogisticWidgetCart:updateParamsRequest', {
-                        detail: {
-                            settlement: settlement,
-                            requestParams: window.wcEslSenderCities.params(params)
-                        }
-                    }))
+                    sendParamsToWidget(widget, {
+                        settlement: settlement,
+                        requestParams: window.wcEslSenderCities.params(params)
+                    })
                 })
                 window.widgetInit = true
             }
@@ -950,24 +1045,16 @@ function isNumeric(value) {
             return;
         }
 
+        // Здесь раньше уходили esl.items.widget_city/widget_offers/widget_payment - таких
+        // полей в esl.items нет, виджет получал пустой город и отвечал
+        // onInvalidSettlementCode: кнопка пряталась, через 2 с шёл повторный полный расчёт.
+        // Теперь параметры при загрузке отправляет один обработчик (этот или из esl.run()),
+        // с данными из esl.prepare().
         root.addEventListener('eShopLogisticWidgetCart:onLoadApp', (event) => {
-            const widget = document.getElementById(esl.items.widget_id)
-
-            let settlement = esl.items.widget_city
-
-            let params = {
-                offers: esl.items.widget_offers,
-                payment: esl.items.widget_payment
-            }
-
-
-            widget.dispatchEvent(new CustomEvent('eShopLogisticWidgetCart:updateParamsRequest', {
-                detail: {
-                    settlement: settlement,
-                    requestParams: window.wcEslSenderCities.params(params)
-                }
-            }))
             window.widgetInit = true
+            if (window.eslLoadAppParamsSent) return
+            window.eslLoadAppParamsSent = true
+            esl.run('city')
         });
 
         // Вспомогательная функция для обработки выбора сервиса
@@ -1043,10 +1130,14 @@ function isNumeric(value) {
         }
 
         root.addEventListener('eShopLogisticWidgetCart:onAllServicesLoaded', (event) => {
+            if (flushQueuedParams()) return;
+            hideCalcLoader();
             handleServicesLoadedState(event.detail, false);
         });
 
         root.addEventListener('eShopLogisticWidgetCart:onNotAvailableServices', (event) => {
+            if (flushQueuedParams()) return;
+            hideCalcLoader();
             handleServicesLoadedState([], true);
         });
 
@@ -1054,6 +1145,7 @@ function isNumeric(value) {
         });
 
         root.addEventListener('eShopLogisticWidgetCart:onInvalidSettlementCode', () => {
+            if (flushQueuedParams()) return;
             console.warn('Ошибка: неверный код населённого пункта');
             errorCity++;
             if (errorCity < 2) {
@@ -1068,6 +1160,7 @@ function isNumeric(value) {
         });
 
         root.addEventListener('eShopLogisticWidgetCart:onInvalidServices', () => {
+            if (flushQueuedParams()) return;
             console.warn('Ошибка: неверный массив служб');
             errorGetMessage('Невозможна доставка по указанному адресу');
         });
@@ -1084,6 +1177,7 @@ function isNumeric(value) {
     });
 
     function errorGetMessage(error){
+        hideCalcLoader();
 
         document.body.classList.add('loaded_hiding')
         document.body.classList.remove("load")

@@ -93,6 +93,91 @@
     }
 
     /**
+     * Скелетон «Рассчитываем стоимость доставки…» над кнопкой выбора службы, пока виджет
+     * считает службы (от отправки параметров до первого итогового результата).
+     * Стиль - здесь же, а не в block-styles.css: тот кэшируется браузером по WC_ESL_VERSION.
+     */
+    let calcLoaderTimer = null;
+    // Последние отправленные виджету параметры и дал ли расчёт по ним службы:
+    // по клику на кнопку выбора службы пересчёт нужен, только если что-то изменилось.
+    let lastParamsKey = null;
+    let lastParamsServicesOk = false;
+    // Пока виджет считает службы, новые параметры он запоминает, но расчёт по ним не
+    // запускает и потом показывает результат по старым (SDK: sendAllRequest выходит,
+    // если loading). Поэтому параметры, отправленные во время расчёта, плагин
+    // повторяет сам, как только придёт ответ, а этот устаревший ответ не показывает.
+    let paramsInFlightKey = null;
+    let paramsInFlightAt = 0;
+    let queuedParams = null;
+
+    // Вызывается первым в обработчиках результата. true - результат устарел,
+    // отложенные параметры отправлены заново, обрабатывать результат не нужно.
+    function flushQueuedParams() {
+        paramsInFlightKey = null;
+        if (!queuedParams) {
+            return false;
+        }
+        const q = queuedParams;
+        queuedParams = null;
+        sendWidgetParams(q.root, q.settlementOverride, q.silent);
+        return true;
+    }
+    function showCalcLoader() {
+        const wrap = document.getElementById('wc-esl-terminals-wrap-button-shipping');
+        if (!wrap) {
+            return;
+        }
+        if (!document.getElementById('wc-esl-calc-loader-style')) {
+            const style = document.createElement('style');
+            style.id = 'wc-esl-calc-loader-style';
+            // Скелетон на месте будущего текста «Всего доступно N служб…» - как заглушки
+            // WooCommerce Blocks при загрузке итогов.
+            style.textContent = '.wc-esl-calc-loader{display:flex;flex-direction:column;gap:8px;margin:0 0 14px;max-width:420px}'
+                + '.wc-esl-calc-loader__line{display:block;height:12px;border-radius:4px;'
+                + 'background:linear-gradient(90deg,rgba(0,0,0,.06) 25%,rgba(0,0,0,.13) 37%,rgba(0,0,0,.06) 63%);'
+                + 'background-size:400% 100%;animation:esl-calc-shimmer 1.4s ease infinite}'
+                + '.wc-esl-calc-loader__line:nth-child(1){width:55%}.wc-esl-calc-loader__line:nth-child(2){width:90%}'
+                + '.wc-esl-calc-loader__sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}'
+                + '@keyframes esl-calc-shimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}'
+                + '@media (prefers-reduced-motion:reduce){.wc-esl-calc-loader__line{animation:none}}';
+            document.head.appendChild(style);
+        }
+        let el = document.getElementById('wc-esl-calc-loader');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'wc-esl-calc-loader';
+            el.className = 'wc-esl-calc-loader';
+            el.setAttribute('role', 'status');
+            el.innerHTML = '<span class="wc-esl-calc-loader__line" aria-hidden="true"></span><span class="wc-esl-calc-loader__line" aria-hidden="true"></span><span class="wc-esl-calc-loader__sr">Рассчитываем стоимость доставки…</span>';
+            wrap.insertBefore(el, wrap.firstChild);
+        }
+        el.style.display = '';
+        // Скелетон стоит на месте текста «Всего доступно N служб…»: уже показанный
+        // текст на время расчёта прячем, после расчёта он возвращается.
+        wrap.querySelectorAll('.esl_desct_delivery').forEach((desc) => {
+            if (desc.style.display !== 'none') {
+                desc.dataset.eslHiddenByLoader = '1';
+                desc.style.display = 'none';
+            }
+        });
+        clearTimeout(calcLoaderTimer);
+        // Страховка: если виджет так и не ответил, строка не висит бесконечно.
+        calcLoaderTimer = setTimeout(hideCalcLoader, 20000);
+    }
+
+    function hideCalcLoader() {
+        clearTimeout(calcLoaderTimer);
+        const el = document.getElementById('wc-esl-calc-loader');
+        if (el) {
+            el.style.display = 'none';
+        }
+        document.querySelectorAll('.esl_desct_delivery[data-esl-hidden-by-loader]').forEach((desc) => {
+            delete desc.dataset.eslHiddenByLoader;
+            desc.style.display = '';
+        });
+    }
+
+    /**
      * Управление состоянием загрузки
      */
     function setLoadingState(isLoading) {
@@ -1947,7 +2032,7 @@
     /**
      * Отправить параметры виджету
      */
-    function sendWidgetParams(root, settlementOverride = null) {
+    function sendWidgetParams(root, settlementOverride = null, silent = false, onlyIfChanged = false) {
         if (root && window.wcEslSenderCities) window.wcEslSenderCities.init(root, () => sendWidgetParams(root));
         if (!root) {
             console.warn('eShopLogistic: Cannot send params, root is null');
@@ -2003,11 +2088,34 @@
             };
 
             const settlement = settlementOverride || toWidgetSettlement(data.city);
+            const requestParams = window.wcEslSenderCities ? window.wcEslSenderCities.params(params) : params;
 
+            // Город, оплата, товары и город отправителя те же, и расчёт по ним уже дал службы -
+            // виджет и так показывает актуальный список, повторный полный расчёт не нужен.
+            const paramsKey = JSON.stringify({ settlement, requestParams });
+            if (onlyIfChanged && paramsKey === lastParamsKey && lastParamsServicesOk) {
+                return;
+            }
+            if (paramsKey !== lastParamsKey) {
+                lastParamsKey = paramsKey;
+                lastParamsServicesOk = false;
+            }
+
+            const calcBusy = paramsInFlightKey !== null && Date.now() - paramsInFlightAt < 30000;
+            if (calcBusy && paramsKey !== paramsInFlightKey) {
+                queuedParams = { root, settlementOverride, silent };
+            } else if (!calcBusy) {
+                paramsInFlightKey = paramsKey;
+                paramsInFlightAt = Date.now();
+            }
+
+            if (!silent) {
+                showCalcLoader();
+            }
             root.dispatchEvent(new CustomEvent('eShopLogisticWidgetCart:updateParamsRequest', {
                 detail: {
                     settlement,
-                    requestParams: window.wcEslSenderCities ? window.wcEslSenderCities.params(params) : params
+                    requestParams
                 }
             }));
             
@@ -2208,15 +2316,36 @@
         // отправку безусловно (а не только пока paramsLoaded пуст) в течение
         // нескольких секунд после монтирования — чтобы хотя бы одна попытка
         // пришлась на момент, когда каталог SDK уже готов, без ожидания клика.
+        // Каждая отправка - полный пересчёт всех служб в API, поэтому повторы
+        // прекращаются, как только два расчёта подряд дали одинаковое число служб
+        // (каталог SDK уже загружен). «Нет служб» в эти секунды может быть
+        // промежуточным (каталог SDK ещё не загружен, сбой одного круга расчёта):
+        // его не показываем сразу, а ждём результата со службами или конца повторов.
         let paramsRetryAttempts = 0;
+        let paramsRetryActive = true;
+        let paramsRetryLastCount = null;
+        let pendingNotAvailable = false;
+        const stopParamsRetry = () => {
+            if (!paramsRetryActive) {
+                return;
+            }
+            paramsRetryActive = false;
+            clearInterval(paramsRetryInterval);
+            if (pendingNotAvailable) {
+                pendingNotAvailable = false;
+                reportNoServicesAvailable();
+            }
+        };
         const paramsRetryInterval = setInterval(() => {
             if (window.widgetInit) {
-                sendWidgetParams(root);
+                // Службы уже показаны - повтор идёт фоном, без строки «Рассчитываем…».
+                sendWidgetParams(root, null, paramsRetryLastCount > 0);
             }
 
             paramsRetryAttempts += 1;
             if (paramsRetryAttempts >= 6) {
-                clearInterval(paramsRetryInterval);
+                // Ответ на последнюю отправку ещё может прийти - он обработается как обычно.
+                stopParamsRetry();
             }
         }, 1000);
 
@@ -2421,8 +2550,22 @@
 
         // Когда список сервисов загружен, считаем фазу авто-инициализации завершенной.
         root.addEventListener('eShopLogisticWidgetCart:onAllServicesLoaded', (event) => {
+            if (flushQueuedParams()) {
+                return;
+            }
             suppressCloseOnAutoSelect = false;
+            pendingNotAvailable = false;
+            lastParamsServicesOk = Array.isArray(event.detail) && event.detail.length > 0;
+            hideCalcLoader();
             handleServicesLoadedState(event.detail, false);
+
+            if (paramsRetryActive) {
+                const count = Array.isArray(event.detail) ? event.detail.length : 0;
+                if (paramsRetryLastCount !== null && count === paramsRetryLastCount) {
+                    stopParamsRetry();
+                }
+                paramsRetryLastCount = count;
+            }
         });
 
         // НП, для которого серверу уже сообщено "нет доступных служб" —
@@ -2430,6 +2573,7 @@
         let notAvailableReportedCity = null;
 
         function reportNoServicesAvailable() {
+            hideCalcLoader();
             handleServicesLoadedState([], true);
 
             // В этот НП никто не доставляет: сбрасываем на сервере выбор с прошлого
@@ -2447,7 +2591,21 @@
             updateShippingData(JSON.stringify({ notAvailable: 1, from }), { name: cityName });
         }
 
-        root.addEventListener('eShopLogisticWidgetCart:onNotAvailableServices', reportNoServicesAvailable);
+        root.addEventListener('eShopLogisticWidgetCart:onNotAvailableServices', () => {
+            if (flushQueuedParams()) {
+                return;
+            }
+            lastParamsServicesOk = false;
+            if (paramsRetryActive) {
+                // Пока каталог SDK не загружен, он отвечает «нет служб» сразу, без
+                // запросов, и может сделать это несколько раз подряд - решение
+                // откладывается до результата со службами или до конца повторов.
+                pendingNotAvailable = true;
+                paramsRetryLastCount = null;
+                return;
+            }
+            reportNoServicesAvailable();
+        });
 
         // Если это событие не приходит у конкретной версии SDK - fallback.
         setTimeout(() => {
@@ -2456,6 +2614,14 @@
 
         root.addEventListener('eShopLogisticWidgetCart:onSelectedService', (event) => {
             if (window.wcEslSenderCities?.isChanging()) return;
+            // Покупатель сам выбрал службу - каталог SDK загружен, повторы больше не нужны,
+            // а следующий результат (в т.ч. «нет служб») уже не промежуточный.
+            if (userInteractedWithWidget) {
+                stopParamsRetry();
+                // Выбор в окне - виджет уже показал результат, расчёт не идёт: отложенные
+                // параметры (если есть) отправляем сейчас, следующий ответ - уже по ним.
+                flushQueuedParams();
+            }
             const deliveryData = event.detail;
             const responseData = deliveryData?.service?.responseData?.[deliveryData?.typeDelivery];
 
@@ -2533,6 +2699,7 @@
             if (errorCity < 2 && eslWidget && eslWidget.run) {
                 setTimeout(() => eslWidget.run('city'), 2000);
             } else {
+                hideCalcLoader();
                 showError('Неверно указан город');
             }
         });
@@ -2543,6 +2710,10 @@
         // а подсказку тут же скрывал updateCityGateUI() — покупатель не видел ничего,
         // и в сессии оставался выбор с прошлого НП.
         root.addEventListener('eShopLogisticWidgetCart:onInvalidServices', () => {
+            if (flushQueuedParams()) {
+                return;
+            }
+            lastParamsServicesOk = false;
             console.warn('eShopLogistic: invalid services (no services for settlement)');
             setLoadingState(false);
             toggleTerminals(true, 'shipping');
@@ -2654,7 +2825,7 @@
                             // именно поэтому раньше требовался повторный ввод города.
                             // Если виджет уже жив — просто обновляем ему параметры.
                             if (widgetSdkLoaded && window.widgetInit && eslWidget) {
-                                sendWidgetParams(widgetContainer);
+                                sendWidgetParams(widgetContainer, null, false, true);
                             } else {
                                 reinitWidget(widgetContainer);
                             }
