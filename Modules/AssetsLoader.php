@@ -355,6 +355,15 @@ class AssetsLoader implements ModuleInterface
 				true
 			);
 
+			// Проверка полей страницы настроек в браузере (порт Битрикс 4.1.25)
+			wp_enqueue_script(
+				'wc_esl_settings_validate_js',
+				WC_ESL_PLUGIN_URL . 'assets/js/settings-validate.js',
+				[ 'wc_esl_settings_js' ],
+				filemtime( WC_ESL_PLUGIN_DIR . 'assets/js/settings-validate.js' ),
+				true
+			);
+
 			wp_enqueue_script(
 				'wc_esl_sortable_js',
 				WC_ESL_PLUGIN_URL . 'assets/js/html5sortable.js',

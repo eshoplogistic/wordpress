@@ -1149,3 +1149,60 @@
         grid-column: 1;
     }
 }
+
+/* Проверка полей страницы настроек (assets/js/settings-validate.js) */
+.esl-set-invalid {
+    border-color: #d63638 !important;
+    box-shadow: 0 0 0 1px #d63638;
+}
+.esl-set-error {
+    flex: 1 1 100%;
+    width: 100%;
+    color: #d63638;
+    font-size: 12px;
+    line-height: 1.4;
+    margin: 4px 0 8px;
+}
+.esl-set-error.esl-set-warning {
+    color: #996800;
+}
+.esl-set-summary {
+    flex: 1 1 100%;
+    width: 100%;
+    box-sizing: border-box;
+    border-left: 4px solid #d63638;
+    background: #fcf0f1;
+    padding: 8px 12px;
+    margin: 8px 0 12px;
+    color: #1d2327;
+}
+.esl-set-summary__title {
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+.esl-set-summary__list {
+    margin: 0 0 0 18px;
+    list-style: disc;
+}
+/* Текст ошибки внутри строки «подпись + поле» - под полем, а не под подписью:
+   строка - flex с подписью 300px слева (или сетка «подпись | поле» в «Доп. настройках»);
+   от 1600px строки - одна колонка (admin-design.css), там отступ снимается правилом «> *». */
+.wc-esl-settings .input-group > .esl-set-error {
+    margin: 0;
+}
+.wc-esl-settings .input-group > .col-form-label ~ .esl-set-error {
+    margin-left: calc(300px + 1.25rem);
+}
+.wc-esl-settings #eslAddForm .input-group > .esl-set-error {
+    grid-column: 2;
+    margin-left: 0;
+}
+/* от 1600px форма выгрузки - сетка в две колонки: сводка ошибок на всю ширину */
+#wcEslSettings #eslExportForm > .esl-set-summary {
+    grid-column: 1 / -1;
+}
+@media (max-width: 782px) {
+    .wc-esl-settings .input-group > .col-form-label ~ .esl-set-error {
+        margin-left: 0;
+    }
+}

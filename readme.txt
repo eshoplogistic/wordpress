@@ -107,6 +107,7 @@ This plugin connects to the eShopLogistic service to calculate shipping costs an
 * Checkout: clicking the "City" field label in the block checkout opens the city selection.
 * Checkout: developer hints in the browser console ("ESL: ...") explain why the delivery widget did not start: missing block or fields on the page, a widget key rejected for the domain, the widget script blocked, or no requests to the plugin.
 * Status polling is not scheduled while the plugin is disabled; fixed PHP warnings in status polling and status mapping.
+* Settings page: fields are checked in the browser before saving (API and widget keys without spaces, required API key and widget key, sender phone, e-mail, INN, KPP, pickup time interval, status polling interval); errors are shown under the field and in a list above the "Save" button, and a warning is shown when the after-export status is not tracked by the status scheduler.
 * Saving the status mapping now shows a confirmation message.
 * Added an option to delete plugin data when the plugin is deleted; plugin cron tasks are removed on deactivation and deletion.
 * Removed the obsolete GTD shipping methods, debug console output, and added direct access protection to all PHP files.
