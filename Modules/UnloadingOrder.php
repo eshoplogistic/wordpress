@@ -278,11 +278,12 @@ class UnloadingOrder implements ModuleInterface
         // Состояние автовыгрузки заказа (Services\AutoExportService) - только если заказ через неё проходил
         $orderId = $postOrOrder instanceof \WC_Order ? $postOrOrder->get_id() : (int) ($postOrOrder->ID ?? 0);
         if ($orderId) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Variables are passed to View::render which escapes them
+            // phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- Variables are passed to View::render which escapes them
             echo View::render('unloading-autoexport', [
                 'wc_esl_orderId' => $orderId,
                 'wc_esl_autoexportState' => AutoExportService::getState($orderId),
             ]);
+            // phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
         }
     }
 

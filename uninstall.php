@@ -51,7 +51,6 @@ if ( ! function_exists( 'wc_esl_uninstall_site' ) ) {
 		);
 
 		if ( (string) get_option( 'wc_esl_shipping_uninstall_delete_data', '0' ) !== '1' ) {
-			// phpcs:enable WordPress.DB.DirectDatabaseQuery
 			return false;
 		}
 

@@ -363,8 +363,8 @@ class Ajax implements ModuleInterface
 		}
 
 		// Decode before sanitizing: repeated unslashing breaks quotes inside JSON values.
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Decoded fields sanitized below
 		$addFrom = isset($_POST['add_form']) && is_string($_POST['add_form'])
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Decoded fields sanitized below
 			? json_decode(wp_unslash($_POST['add_form']), true)
 			: null;
 		if (!is_array($addFrom) || empty($addFrom)) {
@@ -552,6 +552,7 @@ class Ajax implements ModuleInterface
             wp_send_json_error('Недостаточно прав', 403);
             return;
         }
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized field by field in SenderCities::sanitize()
         $raw = isset($_POST['cities']) ? wp_unslash($_POST['cities']) : [];
         $cities = SenderCities::sanitize($raw);
         (new OptionsRepository())->save(['wc_esl_shipping' => ['sender_cities' => $cities]]);

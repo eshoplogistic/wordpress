@@ -103,6 +103,7 @@ class AdminDelivery implements ModuleInterface
             $offers[] = ['article' => $offer->getArticle(), 'name' => $item->get_name(), 'count' => $offer->getQuantity(), 'price' => $offer->getPriceProductLineTotal(), 'weight' => $offer->getWeight(), 'dimensions' => $offer->getDimensions()];
         }
         if (!$offers) throw new \RuntimeException('В заказе нет товаров для доставки.');
+        // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Legacy hook name retained for backward compatibility.
         return apply_filters('esl_offers_filter', $offers);
     }
 
@@ -113,6 +114,7 @@ class AdminDelivery implements ModuleInterface
 
     private function context($order)
     {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce verified in requestOrder(), called before context()
         $token = sanitize_key($_REQUEST['token'] ?? '');
         $context = get_transient('wc_esl_admin_' . $token);
         if (!$context) {
@@ -147,8 +149,10 @@ class AdminDelivery implements ModuleInterface
         try {
             $order = $this->requestOrder();
             [$token, $context] = $this->context($order);
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in requestOrder() above
             $method = sanitize_text_field(wp_unslash($_POST['method'] ?? ''));
             if (!in_array($method, ['widget/client', 'widget/calculation', 'widget/search', 'widget/geo', 'widget/terminals', 'widget/distance'], true)) throw new \RuntimeException('Недопустимый метод виджета.');
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in requestOrder() above
             $params = map_deep(wp_unslash($_POST), 'sanitize_text_field');
             foreach (['action', 'order', 'nonce', 'token', 'method'] as $name) unset($params[$name]);
             $requestKey = (string) ($params['key'] ?? '');
@@ -177,6 +181,7 @@ class AdminDelivery implements ModuleInterface
         try {
             $order = $this->requestOrder();
             [$token, $context] = $this->context($order);
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified in requestOrder() above; decoded fields validated and sanitized below (map_deep sanitize_text_field)
             $selection = json_decode(wp_unslash($_POST['selection'] ?? ''), true);
             if (!is_array($selection)) throw new \RuntimeException('Не выбрана доставка.');
             foreach ($selection as $field => $value) {
