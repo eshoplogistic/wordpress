@@ -3,6 +3,7 @@
 namespace eshoplogistic\WCEshopLogistic\Helpers;
 
 use eshoplogistic\WCEshopLogistic\DB\OptionsRepository;
+use eshoplogistic\WCEshopLogistic\Http\Controllers\WidgetController;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -53,6 +54,27 @@ class WidgetKey {
 		return $key;
 	}
 
+	/**
+	 * Ключ для запроса сервером - в том же виде, что шлёт виджет: "<ключ>:md5(<ключ><хост сайта>)"
+	 * (SDK виджета: createHash([key, location.host])). Голый ключ API отклоняет (422 errors.key) и
+	 * для рабочего ключа, с суффиксом неверный ключ получает 403 «Доступ запрещён» (проверено
+	 * 2026-12-28), поэтому отказом считается isRejectResponse().
+	 */
+	public static function signed( string $key ): string {
+		$key = trim( $key );
+		if ( $key === '' ) {
+			return '';
+		}
+		$home = home_url();
+		$host = (string) wp_parse_url( $home, PHP_URL_HOST );
+		$port = wp_parse_url( $home, PHP_URL_PORT );
+		if ( $port ) {
+			$host .= ':' . $port;
+		}
+
+		return $key . ':' . md5( $key . $host );
+	}
+
 	/** Ключ из запроса виджета: может приходить как "<ключ>:<суффикс>" */
 	public static function normalize( $key ): string {
 		return is_string( $key ) ? trim( explode( ':', $key )[0] ) : '';
@@ -95,7 +117,7 @@ class WidgetKey {
 
 	/**
 	 * Проверка ключа сервером после отказа API на запрос виджета: сервер сам отправляет widget/client
-	 * только с ключом из настроек, и отметка ставится, только если API ответил 422 errors.key.
+	 * только с ключом из настроек, и отметка ставится, только если API отклонил ключ (signed(), isRejectResponse).
 	 * Не чаще раза в VERIFY_INTERVAL секунд на ключ и не во время действующей отметки.
 	 *
 	 * @param string   $key   ключ из настроек
@@ -115,13 +137,68 @@ class WidgetKey {
 		}
 		set_transient( $lock, time(), self::VERIFY_INTERVAL );
 
-		$response = $query( $key );
-		if ( ! self::isKeyErrorResponse( $response ) ) {
+		$response = $query( self::signed( $key ) );
+		if ( ! self::isRejectResponse( $response ) ) {
 			return false;
 		}
 		self::markRejected( $key, 'server' );
 
 		return true;
+	}
+
+	/**
+	 * Проверка ключа при сохранении в настройках: сервер отправляет widget/client с этим ключом.
+	 * отказ API (isRejectResponse) - ключ отклонён (отметка, как при отказе на чекауте), 200 с данными - принят
+	 * (отметка снимается). Иной ответ (нет связи, другая ошибка) ключ не помечает.
+	 *
+	 * @param string   $key   сохранённый ключ
+	 * @param callable $query function(string $key): ответ API widget/client (массив)
+	 * @return string accepted | rejected | unknown | empty
+	 */
+	public static function checkOnSave( string $key, callable $query ): string {
+		$key = trim( $key );
+		if ( $key === '' ) {
+			return 'empty';
+		}
+		$response = $query( self::signed( $key ) );
+		if ( self::isRejectResponse( $response ) ) {
+			self::markRejected( $key, 'settings' );
+
+			return 'rejected';
+		}
+		if ( self::isAcceptResponse( $response ) ) {
+			self::markAccepted( $key );
+
+			return 'accepted';
+		}
+		EslLogger::info( '[ESL WidgetKey] widget/client: key ***' . substr( $key, -4 ) . ' was not checked on save, API response: '
+			. ( is_array( $response ) ? (int) ( $response['http_status'] ?? 0 ) : 'none' ) );
+
+		return 'unknown';
+	}
+
+	/**
+	 * Предупреждение на странице настроек: при включённом корзинном виджете ключ пустой или отклонён
+	 * API - в этом случае «Калькулятор доставки ESL» не выводится при оформлении заказа.
+	 */
+	public static function settingsWarning( bool $frameEnabled ): string {
+		if ( ! $frameEnabled ) {
+			return '';
+		}
+		$key = self::getKey();
+		if ( $key === '' ) {
+			return __( 'Ключ виджета не указан. Корзинный виджет включён, но «Калькулятор доставки ESL» не выводится при оформлении заказа, пока ключ не будет заполнен (поле «Ключ корзинного виджета» или «Ключ виджета» ниже).', 'eshoplogisticru' );
+		}
+		if ( self::isBlocked( $key ) ) {
+			return sprintf(
+				/* translators: 1: masked widget key, 2: date and time of the API rejection */
+				__( 'API eShopLogistic не принял ключ виджета %1$s (%2$s): ключ неверный или не подходит для этого сайта. Пока ключ не исправлен, «Калькулятор доставки ESL» не выводится при оформлении заказа. Ключ виджета - в личном кабинете eShopLogistic.', 'eshoplogisticru' ),
+				'***' . substr( $key, -4 ),
+				wp_date( 'd.m.Y H:i', self::rejectedAt( $key ) )
+			);
+		}
+
+		return '';
 	}
 
 	/** Время последнего отказа API по ключу (0 — отказа не было) */
@@ -157,7 +234,7 @@ class WidgetKey {
 		self::save( $map );
 
 		EslLogger::info( '[ESL WidgetKey] widget/client: key ***' . substr( $key, -4 ) . ' rejected by API, frame delivery is hidden at checkout for '
-			. self::REJECT_TTL . ' s (checked by ' . ( $source === 'server' ? 'server' : 'request' ) . ')' );
+			. self::REJECT_TTL . ' s (checked by ' . ( in_array( $source, array( 'server', 'settings' ), true ) ? $source : 'request' ) . ')' );
 
 		return true;
 	}
@@ -183,8 +260,36 @@ class WidgetKey {
 		if ( ! self::isFrameEnabled() ) {
 			return true;
 		}
+		$key = self::getKey();
+		self::recheckExpired( $key );
 
-		return ! self::isBlocked( self::getKey() );
+		return ! self::isBlocked( $key );
+	}
+
+	/**
+	 * Отметка об отказе истекла (REJECT_TTL), а ключ не меняли: сервер сам один раз проверяет ключ
+	 * (widget/client), не дожидаясь виджета. Виджет проверяет ключ только при загрузке страницы -
+	 * без этого после истечения отметки (например, при смене оплаты) пункт возвращался со старой ценой
+	 * из сессии, а виджет не мог его посчитать. Ключ всё ещё отклонён - новая отметка, принят - отметка
+	 * снимается. Не чаще раза в VERIFY_INTERVAL секунд на ключ; нет ответа API - пункт выводится,
+	 * как раньше.
+	 */
+	private static function recheckExpired( string $key ): void {
+		if ( $key === '' || self::rejectedAt( $key ) === 0 || self::isBlocked( $key ) ) {
+			return;
+		}
+		$lock = 'wc_esl_widget_key_verify_' . md5( $key );
+		if ( get_transient( $lock ) ) {
+			return;
+		}
+		set_transient( $lock, time(), self::VERIFY_INTERVAL );
+
+		$response = ( new WidgetController() )->ApiQuery( 'widget/client', array( 'key' => self::signed( $key ) ) );
+		if ( self::isRejectResponse( $response ) ) {
+			self::markRejected( $key, 'server' );
+		} elseif ( self::isAcceptResponse( $response ) ) {
+			self::markAccepted( $key );
+		}
 	}
 
 	private static function load(): array {

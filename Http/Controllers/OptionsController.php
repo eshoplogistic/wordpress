@@ -9,6 +9,7 @@ use eshoplogistic\WCEshopLogistic\Http\Request;
 use eshoplogistic\WCEshopLogistic\Api\EshopLogisticApiV2;
 use eshoplogistic\WCEshopLogistic\Api\EshopLogisticApi;
 use eshoplogistic\WCEshopLogistic\Http\WpHttpClient;
+use eshoplogistic\WCEshopLogistic\Helpers\WidgetKey;
 
 if ( ! defined('ABSPATH') ) {
 	exit;
@@ -146,10 +147,30 @@ class OptionsController extends Controller
 			]
 		]);
 
+		// Ключ сохраняется в любом случае; проверка только сообщает результат (запрос widget/client к API).
+		$check = WidgetKey::checkOnSave(
+			(string) $api_key,
+			function ( $key ) {
+				return ( new WidgetController() )->ApiQuery( 'widget/client', array( 'key' => $key ) );
+			}
+		);
+		$status = 'success';
+		$msg    = __('Ключ виджета успешно сохранён', 'eshoplogisticru');
+		if ( $check === 'accepted' ) {
+			$msg = __('Ключ виджета сохранён и проверен: API eShopLogistic принял ключ', 'eshoplogisticru');
+		} elseif ( $check === 'rejected' ) {
+			$status = 'warning';
+			$msg    = __('Ключ виджета сохранён, но API eShopLogistic его не принял: ключ неверный или не подходит для этого сайта. Пока ключ не исправлен, «Калькулятор доставки ESL» не выводится при оформлении заказа.', 'eshoplogisticru');
+		} elseif ( $check === 'unknown' ) {
+			$msg = __('Ключ виджета сохранён. Проверить ключ не удалось: API eShopLogistic не ответил, ключ проверится при оформлении заказа.', 'eshoplogisticru');
+		}
+
 		return $this->json([
-			'status' => 'success',
-			'msg'    => __('Ключ виджета успешно сохранён', 'eshoplogisticru'),
-			'data'   => $this->options->getOption('wc_esl_shipping_widget_key_wcart')
+			'status'      => $status,
+			'msg'         => $msg,
+			'data'        => $this->options->getOption('wc_esl_shipping_widget_key_wcart'),
+			'key_check'   => $check,
+			'key_warning' => WidgetKey::settingsWarning( (bool) $this->options->getOption('wc_esl_shipping_frame_enable') ),
 		]);
 	}
 

@@ -9,6 +9,7 @@ use eshoplogistic\WCEshopLogistic\DB\OptionsRepository;
 use eshoplogistic\WCEshopLogistic\Helpers\EslLogger;
 use eshoplogistic\WCEshopLogistic\Helpers\FramePrice;
 use eshoplogistic\WCEshopLogistic\Helpers\ShippingHelper;
+use eshoplogistic\WCEshopLogistic\Helpers\WidgetKey;
 use eshoplogistic\WCEshopLogistic\Http\WpHttpClient;
 use eshoplogistic\WCEshopLogistic\Models\CheckoutOrderData;
 use eshoplogistic\WCEshopLogistic\Services\SessionService;
@@ -25,7 +26,33 @@ class Shipping implements ModuleInterface
         add_filter( 'woocommerce_package_rates', [ $this, 'packageRatesFilter' ], 10, 2 );
         add_action( 'woocommerce_review_order_after_shipping', [ $this, 'addTerminalsInput' ] );
         add_action( 'woocommerce_after_shipping_rate', [ $this, 'infoShippingItem' ] );
+        add_filter( 'woocommerce_cart_shipping_packages', [ $this, 'addWidgetKeyStateToPackages' ] );
     }
+
+	/**
+	 * Состояние ключа корзинного виджета - в пакет доставки, чтобы оно входило в хэш пакета.
+	 *
+	 * WooCommerce хранит рассчитанные ставки в сессии (shipping_for_package_N) и пересчитывает их,
+	 * только когда меняется хэш пакета (корзина, адрес). Без этого после отказа API по ключу
+	 * (Helpers\WidgetKey) покупатель продолжал видеть «Калькулятор доставки ESL» из кэша, а после
+	 * истечения отметки пункт не возвращался, пока не изменится корзина или адрес.
+	 *
+	 * @param array $packages
+	 * @return array
+	 */
+	public function addWidgetKeyStateToPackages( $packages ) {
+		if ( ! is_array( $packages ) || ! WidgetKey::isFrameEnabled() ) {
+			return $packages;
+		}
+		$available = WidgetKey::isFrameAvailable();
+		foreach ( $packages as $index => $package ) {
+			if ( is_array( $package ) ) {
+				$packages[ $index ]['wc_esl_frame_available'] = $available;
+			}
+		}
+
+		return $packages;
+	}
 
     public function registerShippingMethods($methods)
     {
@@ -143,6 +170,19 @@ class Shipping implements ModuleInterface
         }
 
         if (!is_array($shippingFrame) || empty($shippingFrame['name'])) {
+            return $rates;
+        }
+
+        // Ставки wc_esl_frame_mixed нет (например, ключ виджета отклонён API) - менять нечего, а сверка
+        // цены ниже (FramePrice) отправила бы в API лишний расчёт.
+        $hasFrameRate = false;
+        foreach (array_keys((array) $rates) as $rateKey) {
+            if (strpos((string) $rateKey, WC_ESL_PREFIX . 'frame_mixed') !== false) {
+                $hasFrameRate = true;
+                break;
+            }
+        }
+        if (!$hasFrameRate) {
             return $rates;
         }
 

@@ -1675,6 +1675,41 @@
      */
     let eslKeyRejectHandled = false;
 
+    /**
+     * Ключ корзинного виджета отклонён API (config.widgetKeyBlocked со страницы или ответ прокси
+     * esl_widget_key_rejected): пункта ESL в ставках нет, поэтому блок виджета (кнопка, описание,
+     * загрузка) тоже скрыт, а смена оплаты его не показывает. Пункт ESL снова появился в ставках
+     * (отметка истекла, ключ принят) - признак снимается.
+     */
+    let eslWidgetKeyBlocked = !!config.widgetKeyBlocked;
+
+    // Есть ли ставка wc_esl_frame_mixed в корзине Store API: true / false / null (неизвестно)
+    function hasEslRateInCart() {
+        try {
+            const select = window.wp && window.wp.data && window.wp.data.select('wc/store/cart');
+            const data = select && typeof select.getCartData === 'function' ? select.getCartData() : null;
+            const packages = data && data.shippingRates;
+            if (!Array.isArray(packages)) {
+                return null;
+            }
+            return packages.some(p => (p.shipping_rates || []).some(r =>
+                String(r.method_id || '').indexOf('wc_esl_frame') === 0 || String(r.rate_id || '').indexOf('wc_esl_frame') === 0));
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function isEslHiddenByKey() {
+        if (!eslWidgetKeyBlocked) {
+            return false;
+        }
+        if (hasEslRateInCart() === true) {
+            eslWidgetKeyBlocked = false;
+            return false;
+        }
+        return true;
+    }
+
     function installWidgetKeyRejectWatcher() {
         const isWidgetUrl = function (url) {
             const u = (url && typeof url === 'object' && typeof url.url === 'string') ? url.url : url;
@@ -1686,6 +1721,7 @@
                     return;
                 }
                 eslKeyRejectHandled = true;
+                eslWidgetKeyBlocked = true;
                 console.warn('eShopLogistic: ключ корзинного виджета отклонён API, доставка ESL скрыта');
                 refreshCheckoutAfterShippingUpdate();
             } catch (e) {
@@ -2877,8 +2913,12 @@
         // кнопка-триггер модалки (см. GutenbergBlock.php). Скрыв её на door, пользователь
         // терял единственный способ повторно открыть виджет и сменить способ доставки.
         if (hasEslBlock) {
-            const shouldHideTerminals = currentMethod && !isEshop;
+            const hiddenByKey = isEslHiddenByKey();
+            const shouldHideTerminals = (currentMethod && !isEshop) || hiddenByKey;
             const shouldShowTerminals = !shouldHideTerminals;
+            if (hiddenByKey) {
+                hideCalcLoader();
+            }
 
             toggleTerminals(shouldShowTerminals, 'shipping');
 
@@ -3051,6 +3091,12 @@
                         paymentRefreshLock = false;
                         return;
                     }
+                    // Ключ отклонён - пункта ESL нет, пересчитывать и показывать нечего
+                    if (isEslHiddenByKey()) {
+                        paymentRefreshLock = false;
+                        handleShippingMethodChange();
+                        return;
+                    }
 
                     widgetRoot.dataset.paramsLoaded = '';
                     sendWidgetParams(widgetRoot);
@@ -3214,6 +3260,20 @@
                     refreshCheckoutAfterShippingUpdate();
                 });
             }, 300);
+        }
+
+        // Ставки пересчитаны: пункт ESL пропал/появился при отклонённом ключе - обновить видимость блока
+        if (window.wp && window.wp.data && typeof window.wp.data.subscribe === 'function') {
+            var _prevEslRate = null;
+            window.wp.data.subscribe(function () {
+                try {
+                    if (!eslWidgetKeyBlocked && _prevEslRate === null) return;
+                    var has = hasEslRateInCart();
+                    if (has === null || has === _prevEslRate) return;
+                    _prevEslRate = has;
+                    handleShippingMethodChange();
+                } catch (ex) {}
+            });
         }
 
         // Механизм 1: wp.data.subscribe — надёжно если WC Blocks 7+ и функция существует

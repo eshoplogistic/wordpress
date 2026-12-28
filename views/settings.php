@@ -157,13 +157,12 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                     </div>
                                 </div>
                             </div>
-							<?php if ( $widget_key_warning ) : ?>
-                            <div class="form-group row mb-3" id="eslWidgetKeyWarning">
+							<?php // Строка выводится всегда (скрыта, если предупреждения нет): её обновляет settings.js после сохранения ключа ?>
+                            <div class="form-group row mb-3" id="eslWidgetKeyWarning"<?php echo $widget_key_warning ? '' : ' style="display:none"'; ?>>
                                 <div class="col-sm-10">
                                     <div class="alert alert-warning mb-0"><?php echo esc_html( $widget_key_warning ) ?></div>
                                 </div>
                             </div>
-							<?php endif; ?>
 
                             <div class="form-group row align-items-center mb-3">
                                 <label for="" class="col-sm-5 col-form-label">

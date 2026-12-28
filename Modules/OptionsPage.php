@@ -133,34 +133,8 @@ class OptionsPage implements ModuleInterface
 			'wc_esl_account_paid_days' => $this->option->getOption('wc_esl_shipping_account_paid_days'),
 			'wc_esl_account_paid_days_text' => $this->option->getOption('wc_esl_shipping_account_paid_days_text'),
 			'wc_esl_account_free_days' => $this->option->getOption('wc_esl_shipping_account_free_days'),
-			'wc_esl_widget_key_warning' => $this->getWidgetKeyWarning($frame_enable),
+			'wc_esl_widget_key_warning' => WidgetKey::settingsWarning((bool) $frame_enable),
 		);
 	}
 
-	/**
-	 * Предупреждение о ключе корзинного виджета: пустой или отклонён API — в этом случае
-	 * «Калькулятор доставки ESL» не выводится при оформлении заказа (см. Helpers\WidgetKey).
-	 *
-	 * @param mixed $frame_enable
-	 * @return string
-	 */
-	private function getWidgetKeyWarning($frame_enable)
-	{
-		if (!$frame_enable) {
-			return '';
-		}
-		$key = WidgetKey::getKey();
-		if ($key === '') {
-			return __('Ключ виджета не указан. Корзинный виджет включён, но «Калькулятор доставки ESL» не выводится при оформлении заказа, пока ключ не будет заполнен (поле «Ключ корзинного виджета» или «Ключ виджета» ниже).', 'eshoplogisticru');
-		}
-		if (WidgetKey::isBlocked($key)) {
-			return sprintf(
-				/* translators: 1: masked widget key, 2: date and time of the API rejection */
-				__('API eShopLogistic не принял ключ виджета %1$s (%2$s): ключ неверный или не подходит для этого сайта. Пока ключ не исправлен, «Калькулятор доставки ESL» не выводится при оформлении заказа. Ключ виджета - в личном кабинете eShopLogistic.', 'eshoplogisticru'),
-				'***' . substr($key, -4),
-				wp_date('d.m.Y H:i', WidgetKey::rejectedAt($key))
-			);
-		}
-		return '';
-	}
 }

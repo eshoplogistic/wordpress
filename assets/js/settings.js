@@ -810,7 +810,10 @@ function eslRun() {
 
 		callbackChangeApiKeyWCart: function (response) {
 			let _self = this._self;
-			if (response && response.status === 'success') {
+			if (response && typeof response.key_warning === 'string') {
+				_self.updateWidgetKeyWarning(response.key_warning);
+			}
+			if (response && (response.status === 'success' || response.status === 'warning')) {
 				PushEsl.addItem(response.status, response.msg);
 				// Обновляем значение в форме
 				if (response.data) {
@@ -820,6 +823,15 @@ function eslRun() {
 				PushEsl.addItem(response?.status || 'error', response?.msg || 'Ошибка сохранения');
 			}
 			PreloaderEsl.hide(_self.generalOptionsWrapperSelector);
+		},
+
+		// Предупреждение о ключе корзинного виджета под переключателем виджета (views/settings.php)
+		updateWidgetKeyWarning: function (text) {
+			let row = document.getElementById('eslWidgetKeyWarning');
+			if (!row) return;
+			let alert = row.querySelector('.alert');
+			if (alert) alert.textContent = text;
+			row.style.display = text ? '' : 'none';
 		},
 
 		submitApiKeyYaForm: function (event) {

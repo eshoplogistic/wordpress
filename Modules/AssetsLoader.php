@@ -8,6 +8,7 @@ use eshoplogistic\WCEshopLogistic\Contracts\ModuleInterface;
 use eshoplogistic\WCEshopLogistic\Classes\Plugin;
 use eshoplogistic\WCEshopLogistic\DB\OptionsRepository;
 use eshoplogistic\WCEshopLogistic\Helpers\ShippingHelper;
+use eshoplogistic\WCEshopLogistic\Helpers\WidgetKey;
 
 if ( ! defined('ABSPATH') ) {
 	exit;
@@ -277,6 +278,8 @@ class AssetsLoader implements ModuleInterface
 		$config_script .= '    "shippingNonce": ' . json_encode(wp_create_nonce('wc-esl-shipping')) . ',' . "\n";
 		$config_script .= '    "checkoutFrameEnabled": ' . json_encode($isFrameEnabled) . ',' . "\n";
 		$config_script .= '    "paymentCalc": ' . json_encode($paymentCalcEnabled) . ',' . "\n";
+		// Ключ корзинного виджета отклонён API - пункт ESL скрыт (Helpers\WidgetKey); скрипт чекаута прячет и блок виджета
+		$config_script .= '    "widgetKeyBlocked": ' . json_encode($isFrameEnabled && ! WidgetKey::isFrameAvailable()) . ',' . "\n";
 		$config_script .= '    "billingCityField": ' . json_encode($billingCityField) . ',' . "\n";
 		$config_script .= '    "shippingCityField": ' . json_encode($shippingCityField) . ',' . "\n";
 		$config_script .= '    "offAddressCheck": ' . json_encode($offAddressCheckEnabled) . ',' . "\n";

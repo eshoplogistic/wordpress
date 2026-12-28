@@ -231,7 +231,7 @@ class FramePrice {
 		}
 
 		$params = array(
-			'key'     => (string) $key,
+			'key'     => WidgetKey::signed( (string) $key ),
 			'to'      => $to,
 			'service' => (string) $shippingFrame['key'],
 			'offers'  => wp_slash( wp_json_encode( $offers ) ),
@@ -252,6 +252,11 @@ class FramePrice {
 			$result = ( new WidgetController() )->ApiQuery( 'widget/calculation', $params, '', false );
 			if ( ! is_array( $result ) || 200 != ( $result['http_status'] ?? 0 ) || empty( $result['data'] ) || ! is_array( $result['data'] ) ) {
 				self::$reason = 'api_' . ( is_array( $result ) ? ( $result['http_status'] ?? 'no_status' ) : 'no_response' );
+				// Ключ из настроек отклонён API (403 «Доступ запрещён» / 422 errors.key) - как отказ на
+				// запрос виджета: метод скрывается при следующем пересчёте ставок (Helpers\WidgetKey).
+				if ( WidgetKey::isRejectResponse( $result ) ) {
+					WidgetKey::markRejected( trim( (string) $key ), 'server' );
+				}
 				return null;
 			}
 			set_transient( $cacheKey, $result, self::RECALC_TTL );
