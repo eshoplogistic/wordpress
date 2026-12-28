@@ -655,3 +655,23 @@ tr:has([id^="woocommerce_wc_esl_"]) > :is(th, td) { padding: 20px; }
 #modal-esl-freight-search #content-freight-search_ajax { position: relative; }
 #modal-esl-terminal-search #content-terminal-search_ajax[aria-busy="true"],
 #modal-esl-freight-search #content-freight-search_ajax[aria-busy="true"] { min-height: 100px; }
+
+/* Автовыгрузка заказов (views/settings-autoexport.php) */
+.wc-esl-settings-autoexport .esl-autoexport-intro,
+.wc-esl-settings-autoexport .esl-autoexport-note {
+    color: #50575e;
+    font-size: 13px;
+}
+.wc-esl-settings-autoexport .esl-autoexport-checks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 4px 16px;
+    padding-top: 6px;
+}
+.wc-esl-settings-autoexport .esl-autoexport-check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-weight: 400;
+}

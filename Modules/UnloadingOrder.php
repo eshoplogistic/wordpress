@@ -10,10 +10,13 @@ use eshoplogistic\WCEshopLogistic\Classes\View;
 use eshoplogistic\WCEshopLogistic\DB\OptionsRepository;
 use eshoplogistic\WCEshopLogistic\Helpers\AddressParser;
 use eshoplogistic\WCEshopLogistic\Helpers\EslLogger;
+use eshoplogistic\WCEshopLogistic\Helpers\ExportDataBuilder;
 use eshoplogistic\WCEshopLogistic\Helpers\ShippingHelper;
 use eshoplogistic\WCEshopLogistic\Helpers\SelectedTerminal;
+use eshoplogistic\WCEshopLogistic\Http\Response\CollectionResponse;
 use eshoplogistic\WCEshopLogistic\Http\Response\ErrorResponse;
 use eshoplogistic\WCEshopLogistic\Http\WpHttpClient;
+use eshoplogistic\WCEshopLogistic\Services\AutoExportService;
 
 
 if (!defined('ABSPATH')) {
@@ -235,216 +238,15 @@ class UnloadingOrder implements ModuleInterface
         }
 
         if (($pageType == 'shop_order' && $pagenow == 'post.php') || ($pageType == 'shop_order' && $pagenow == 'admin.php')) {
-            $order = wc_get_order($postId);
-            $orderShippings = $order->get_shipping_methods();
-            $orderShipping = array();
-
-            foreach ($orderShippings as $key => $item) {
-                $orderShipping = array(
-                    'id' => $item->get_method_id(),
-                    'name' => $item->get_method_title(),
-                );
-            }
-            $checkDelivery = stripos($orderShipping['id'], WC_ESL_PREFIX);
-            if ($checkDelivery === false) {
+            // Данные формы считает общий сборщик — тот же, что у автовыгрузки.
+            $builder = ExportDataBuilder::create($postId);
+            if (!$builder) {
                 return false;
             }
+            $this->shippingMethods = $builder->getShippingMethods();
 
-            $checkName = $this->getMethodByName($orderShipping['name']);
-            if (!$checkName['name']) {
-                return false;
-            }
-
-            $order = wc_get_order($postId);
-            if ($order !== false) {
-                $orderData = $order->get_data();
-                $orderItems = $order->get_items();
-                $orderShippings = $order->get_shipping_methods();
-                $address = $order->get_address();
-                // Контакты берём из платёжного адреса, город назначения — из адреса доставки.
-                $address['city'] = $order->get_shipping_city() ?: ($address['city'] ?? '');
-                $addressShipping = $order->get_shipping_address_1();
-                $orderShipping = array();
-                $optionsRepository = new OptionsRepository();
-                $apiKey = $optionsRepository->getOption('wc_esl_shipping_api_key');
-                $exportFormSettings = $optionsRepository->getOption('wc_esl_shipping_export_form');
-
-                foreach ($orderShippings as $key => $item) {
-                    $shippingMethod = wc_get_order_item_meta($item->get_id(), 'esl_shipping_methods', $single = true);
-                    $decodedMethod = is_array($shippingMethod) ? $shippingMethod : json_decode((string) $shippingMethod, true);
-                    $this->shippingMethods = is_array($decodedMethod) ? $decodedMethod : [];
-
-                    $orderShipping = array(
-                        'id' => $item->get_method_id(),
-                        'name' => $item->get_name(),
-                        'title' => $item->get_method_title(),
-                        'total' => $item->get_total(),
-                        'tax' => $item->get_total_tax(),
-                    );
-
-                }
-
-                $checkDelivery = stripos($orderShipping['id'], WC_ESL_PREFIX);
-                if ($checkDelivery === false) {
-                    return false;
-                }
-
-
-                if ($orderShipping['id'] === 'wc_esl_frame_mixed') {
-                    $typeMethod = $this->getMethodByName($orderShipping['name']);
-                } else {
-                    $shippingHelper = new ShippingHelper();
-                    $options = $this->getOptionMethod($shippingHelper->getSlugMethod($orderShipping['id']));
-                    $nameCurrectDelivery = $options['name'];
-                    $typeMethodTitle = $shippingHelper->getTypeMethod($orderShipping['id']);
-                    $idWithoutPrefix = explode(WC_ESL_PREFIX, $orderShipping['id'])[1];
-                    $idWithoutPrefix = explode('_', $idWithoutPrefix)[0];
-                    if ($idWithoutPrefix) {
-                        $nameCurrectDelivery = $idWithoutPrefix;
-                    }
-
-                    $typeMethod = array(
-                        'name' => $nameCurrectDelivery,
-                        'type' => $typeMethodTitle
-                    );
-                }
-
-                $cutAddressShipping = array(
-                    'terminal' => '',
-                    'terminal_address' => ''
-                );
-                if ($typeMethod['type'] === 'door') {
-                    $cutAddressShipping = $this->getPartAddressNameDoor($addressShipping);
-                }
-
-                if ($typeMethod['type'] === 'terminal') {
-                    $cutAddressShipping = SelectedTerminal::exportAddress($this->shippingMethods)
-                        ?? $this->getPartAddressNameTerminal($addressShipping);
-                }
-
-                $additional = array(
-                    'key' => $apiKey,
-                    'service' => mb_strtolower($typeMethod['name']),
-                    'detail' => true
-                );
-
-                $methodDelivery = new ExportFileds();
-                $fieldDelivery = $methodDelivery->exportFields(mb_strtolower($typeMethod['name']), $this->shippingMethods, $order, $typeMethod['type']);
-
-                $eshopLogisticApi = new EshopLogisticApi(new WpHttpClient());
-                $additionalFields = $eshopLogisticApi->apiExportAdditional($additional);
-                if ($additionalFields->hasErrors()) {
-                    $additionalFields = [];
-                } else {
-                    $additionalFields = $additionalFields->data();
-                }
-                $orderShippingId = reset($orderData['shipping_lines']);
-                $orderShippingId = $orderShippingId->get_id();
-                $infoApi = $eshopLogisticApi->infoAccount();
-                if ($infoApi->hasErrors()) {
-                    $infoApi = [];
-                } else {
-                    $infoApi = $infoApi->data();
-                }
-
-                $optionsRepository = new OptionsRepository();
-                $addFieldSaved = $optionsRepository->getOption('wc_esl_shipping_add_field_form');
-
-                $street = get_post_meta($order->get_id(), 'esl_billing_field_street', true);
-                $building = get_post_meta($order->get_id(), 'esl_billing_field_building', true);
-                $room = get_post_meta($order->get_id(), 'esl_billing_field_room', true);
-
-                if (!$street)
-                    $street = get_post_meta($order->get_id(), 'esl_shipping_field_street', true);
-
-                if (!$building)
-                    $building = get_post_meta($order->get_id(), 'esl_shipping_field_building', true);
-
-                if (!$room)
-                    $room = get_post_meta($order->get_id(), 'esl_shipping_field_room', true);
-
-                // Перерасчёт меняет адрес доставки. Старые поля оформления заказа могут относиться
-                // к другому городу или адресу и не должны подменять выбор менеджера.
-                if (!empty($this->shippingMethods['admin_recalculated'])) {
-                    $street = $building = $room = '';
-                }
-
-                $district = '';
-
-                // Структурированных полей адреса на чекауте нет - покупатель пишет улицу/дом/
-                // квартиру произвольным текстом в стандартные поля WooCommerce. Разбираем эту
-                // строку эвристически и подставляем только то, в чём разбор уверен; остальное
-                // оставляем пустым, чтобы не записать в заявку на доставку неверные данные.
-                if ($typeMethod['type'] === 'door' && (!$street || !$building || !$room)) {
-                    $parsedAddress = AddressParser::parse(
-                        (string) $order->get_shipping_address_1() ?: (string) $order->get_billing_address_1(),
-                        !empty($this->shippingMethods['admin_recalculated']) ? (string) $order->get_shipping_address_2() : ((string) $order->get_shipping_address_2() ?: (string) $order->get_billing_address_2()),
-                        (string) $order->get_shipping_city() ?: (string) $order->get_billing_city(),
-                        (string) $order->get_shipping_state() ?: (string) $order->get_billing_state()
-                    );
-
-                    if (!$street) $street = $parsedAddress['street'];
-                    if (!$building) $building = $parsedAddress['building'];
-                    if (!$room) $room = $parsedAddress['room'];
-                    $district = $parsedAddress['district'];
-                }
-
-                // Регион получателя обычно приходит из debug-данных расчёта стоимости
-                // (esl_shipping_methods.debug.shipping_route.to.region), но для части служб/городов
-                // (например, городов федерального значения) API их не возвращает, и поле уходит
-                // на выгрузку пустым. У некоторых ТК (Байкал Сервис) это приводит к отказу в приёме
-                // заявки ("требуется указать адрес доставки"), даже когда указан код ПВЗ. Поле
-                // "state" в адресе WooCommerce у заказов, оформленных через виджет плагина,
-                // заполняется тем же региональным значением (см. Http/Controllers/OrderController::save()),
-                // поэтому используем его как резервный источник — тот же приём, что и для
-                // street/building/room выше.
-                $region = $this->shippingMethods['debug']['shipping_route']['to']['region'] ?? '';
-                if (!$region) {
-                    $region = (string) $order->get_shipping_state() ?: (string) $order->get_billing_state();
-                }
-
-                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Variables are passed to View::render which escapes them
-                echo View::render('unloading-form', [
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    'wc_esl_orderData' => $orderData,
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    'wc_esl_orderNumber' => $order->get_order_number(),
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    'wc_esl_orderItems' => $orderItems,
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    'wc_esl_orderShipping' => $orderShipping,
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    'wc_esl_address' => $address,
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    'wc_esl_addressShipping' => $cutAddressShipping,
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    'wc_esl_typeMethod' => $typeMethod,
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    'wc_esl_additionalFields' => $additionalFields,
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    'wc_esl_exportFormSettings' => $exportFormSettings,
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    'wc_esl_shippingMethods' => $this->shippingMethods,
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    'wc_esl_fieldDelivery' => $fieldDelivery,
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    'wc_esl_orderShippingId' => $orderShippingId,
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    'wc_esl_infoApi' => $infoApi,
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    'wc_esl_addFieldSaved' => $addFieldSaved,
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    'wc_esl_street' => $street,
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    'wc_esl_building' => $building,
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    'wc_esl_room' => $room,
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    'wc_esl_district' => $district,
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    'wc_esl_region' => $region
-                ]);
-            }
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- View::render output is escaped inside the view
+            echo $builder->renderForm();
         }
 
     }
@@ -465,13 +267,23 @@ class UnloadingOrder implements ModuleInterface
         return $services[$slug];
     }
 
-    public function order_meta_box_start_button()
+    public function order_meta_box_start_button($postOrOrder = null)
     {
         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Variables are passed to View::render which escapes them
         echo View::render('unloading-button', [
             // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
             'wc_esl_shippingMethods' => $this->shippingMethods,
         ]);
+
+        // Состояние автовыгрузки заказа (Services\AutoExportService) - только если заказ через неё проходил
+        $orderId = $postOrOrder instanceof \WC_Order ? $postOrOrder->get_id() : (int) ($postOrOrder->ID ?? 0);
+        if ($orderId) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Variables are passed to View::render which escapes them
+            echo View::render('unloading-autoexport', [
+                'wc_esl_orderId' => $orderId,
+                'wc_esl_autoexportState' => AutoExportService::getState($orderId),
+            ]);
+        }
     }
 
     public function params_delivery_init($data)
@@ -483,12 +295,35 @@ class UnloadingOrder implements ModuleInterface
             return new ErrorResponse(['errors' => ['Не удалось прочитать данные выгрузки заказа']]);
         }
 
+        // Заказ уже выгружен (в мете доставки есть ID заявки у ТК) - второй create создал бы у ТК
+        // дубль. Кнопка выгрузки у такого заказа выключена, но форму можно отправить повторно
+        // (вторая вкладка, повтор запроса). Перевыгрузка - только после удаления заявки у ТК.
+        $unloadedId = $this->getUnloadedCarrierOrderId($data['order_shipping_id'] ?? 0);
+        if ($unloadedId !== '') {
+            return new ErrorResponse(['errors' => ['request' => sprintf(
+                /* translators: %s: номер заявки у ТК */
+                __('Заказ уже выгружен в службу доставки (№ %s). Чтобы выгрузить его заново, сначала удалите выгрузку.', 'eshoplogisticru'),
+                $unloadedId
+            )]]);
+        }
+
+        // Без ключа API в API не обращаемся (как в модуле Битрикса 4.1.17): раньше запрос уходил с пустым
+        // ключом - проверка в defaultFieldApiCreate() вида !isset($apiKey) && !$apiKey не срабатывала.
+        // Проверка здесь, а не в сборке: сборку без ключа используют тесты репозитория (tests/*.php).
+        if ((string) (new OptionsRepository())->getOption('wc_esl_shipping_api_key') === '') {
+            return new ErrorResponse(['errors' => ['request' => __('Не указан ключ API eShopLogistic в настройках плагина', 'eshoplogisticru')]]);
+        }
+
         try {
             $defaultParamsCreate = $this->defaultFieldApiCreate($data);
         } catch (\InvalidArgumentException $e) {
             return new ErrorResponse([
                 'errors' => ['dimensions' => $e->getMessage()],
             ]);
+        }
+        if ($defaultParamsCreate === false) {
+            // Запрос не собран - в API не обращаемся: раньше false уходил в apiExportCreate().
+            return new ErrorResponse(['errors' => ['request' => __('Не удалось собрать данные выгрузки заказа', 'eshoplogisticru')]]);
         }
 
         $eshopLogisticApi = new EshopLogisticApi(new WpHttpClient());
@@ -525,10 +360,24 @@ class UnloadingOrder implements ModuleInterface
         }
         $shippingMethods['answer'] = self::normalizeTracking($result->data(), $deliveryId);
 
+        // СДЭК: create возвращает внутренний uuid заявки (data.order.id), номер СДЭК приходит позже,
+        // в get по этому uuid. «Успех» без uuid - сбой ответа: get отправить не по чему, а сохранённый
+        // ответ выглядел бы для менеджера успешной выгрузкой (как в модуле Битрикса 4.1.37).
+        // В заказ ничего не пишем; заявка у СДЭК при этом могла создаться - текст просит проверить кабинет.
+        if ($deliveryId === 'sdek' && (string) ($shippingMethods['answer']['order']['id'] ?? '') === '') {
+            EslLogger::info('[ESL params_delivery_init] sdek: create без order.id', array(
+                'source' => 'esl-error-load-unloading',
+                'response' => $result->data(),
+            ));
+            return new ErrorResponse(['errors' => ['request' => __('СДЭК не вернул номер заявки. Заявка могла создаться - проверьте личный кабинет СДЭК перед повторной выгрузкой.', 'eshoplogisticru')]]);
+        }
+
         // Сразу после успешной выгрузки — попытка немедленно сменить статус заказа
         // (настройка «Статус заказа сразу после выгрузки»), не дожидаясь трек-номера.
         // Best-effort: результат не влияет на ответ оператору по самой выгрузке.
-        if ($deliveryId !== 'pecom' && !empty($data['order_id'])) {
+        // СДЭК - только после get без ошибки (ниже): get с ошибкой откатывает выгрузку, и статус
+        // «выгружен» у невыгруженного заказа остался бы.
+        if (!in_array($deliveryId, array('pecom', 'sdek'), true) && !empty($data['order_id'])) {
             $this->updateStatusById($shippingMethods['answer'], $data['order_id'], true);
         }
 
@@ -549,15 +398,17 @@ class UnloadingOrder implements ModuleInterface
             'order_id' => $orderId,
             'service' => $deliveryId,
         );
+        // fake - во всех follow-up get (СДЭК и прочие ТК тоже), а не только у ПЭК/Байкала/DPD:
+        // иначе в тестовом режиме get уходил бы в настоящий кабинет ТК.
+        if (WC_ESL_FAKE_EXPORT) {
+            $dataGet['fake'] = (int) WC_ESL_FAKE_EXPORT;
+        }
 
         // ПЭК подтверждает заявку асинхронно. Сохраняем ID до опроса, чтобы
         // при таймауте можно было обновить статус существующей заявки.
         if ($deliveryId === 'pecom') {
             $shippingMethods['pending_confirmation'] = true;
             $this->saveShippingMethods($orderShippingId, $shippingMethods);
-            if (WC_ESL_FAKE_EXPORT) {
-                $dataGet['fake'] = 1;
-            }
 
             // Два запроса укладываются в окно синхронного AJAX.
             foreach ([3, 2] as $delay) {
@@ -588,15 +439,29 @@ class UnloadingOrder implements ModuleInterface
         // неудавшейся и разрешаем оператору повторить попытку.
         if ($deliveryId === 'sdek') {
             sleep(3);
-            $resultGet = $eshopLogisticApi->apiExportCreateSdek($dataGet);
+            // Через общий apiExportCreate(), а не apiExportCreateSdek(): тот считает ошибкой и ответ
+            // без state.number, а номер СДЭК присваивает асинхронно - его может ещё не быть.
+            $resultGet = $eshopLogisticApi->apiExportCreate($dataGet);
+            $status = $resultGet->hasErrors() ? array() : $resultGet->data();
+            $getErrors = $status['state']['errors'] ?? $status['errors'] ?? array();
 
-            if (!$resultGet->hasErrors()) {
-                $this->applyTrackingResult($orderShippingId, $shippingMethods, $resultGet->data(), $deliveryId);
-                return $resultGet;
+            if (!$resultGet->hasErrors() && empty($getErrors)) {
+                // Как в МС и модуле Битрикса 4.1.17: нет ошибки - заказ у СДЭК создан, даже если номер
+                // ещё не присвоен (раньше менеджер видел ошибку при созданном заказе и мог выгрузить
+                // его повторно). Номер подтянет «Обновить статус» или cron опроса статусов.
+                $this->applyTrackingResult($orderShippingId, $shippingMethods, $status, $deliveryId);
+                if (!empty($data['order_id'])) {
+                    // Тот же ответ create, что и раньше (до get) - сопоставление статусов не меняется.
+                    $this->updateStatusById($shippingMethods['answer'], $data['order_id'], true);
+                }
+                return !empty($status['state']['number']) ? new CollectionResponse($status) : $result;
             }
 
+            // СДЭК принимает create сразу ("accepted"), а проверяет заказ асинхронно: ошибка в get
+            // (например «выбранный тариф недоступен») значит, что ТК заказ отклонила и в кабинете его
+            // нет. Ответ create не сохраняем - иначе заказ считался бы выгруженным.
             $this->clearShippingAnswer($orderShippingId);
-            return $resultGet;
+            return $resultGet->hasErrors() ? $resultGet : new ErrorResponse(['errors' => (array) $getErrors, 'http_status' => 200]);
         }
 
         // Сохраняем ID созданной заявки до дополнительного запроса: таймаут
@@ -607,9 +472,6 @@ class UnloadingOrder implements ModuleInterface
         // может прийти позже через периодический опрос статуса (Cron/UnloadingCron.php).
         sleep(3);
         if (in_array($deliveryId, ['baikal', 'dpd'], true)) {
-            if (WC_ESL_FAKE_EXPORT) {
-                $dataGet['fake'] = 1;
-            }
             $resultGet = $eshopLogisticApi->apiExportCreate($dataGet);
         } else {
             $resultGet = $eshopLogisticApi->apiExportCreateSdek($dataGet);
@@ -643,6 +505,27 @@ class UnloadingOrder implements ModuleInterface
         $orderShippingId = reset($orderData['shipping_lines']);
 
         return $orderShippingId ? $orderShippingId->get_id() : 0;
+    }
+
+    /**
+     * Номер заявки у ТК, если заказ уже выгружен (answer.order.id в мете строки доставки), иначе ''.
+     *
+     * @param int $orderShippingId
+     * @return string
+     */
+    private function getUnloadedCarrierOrderId($orderShippingId)
+    {
+        if (!$orderShippingId) {
+            return '';
+        }
+        $shippingMethod = wc_get_order_item_meta($orderShippingId, 'esl_shipping_methods', true);
+        $shippingMethods = $shippingMethod ? json_decode($shippingMethod, true) : null;
+        $answer = is_array($shippingMethods) ? ($shippingMethods['answer'] ?? null) : null;
+        if (!is_array($answer) || !isset($answer['order']['id']) || (string) $answer['order']['id'] === '') {
+            return '';
+        }
+
+        return (string) ($answer['state']['number'] ?? $answer['order']['id']);
     }
 
     /**
@@ -1000,7 +883,10 @@ class UnloadingOrder implements ModuleInterface
             if ($deliveryId === 'yandex' && ($data['payment_type'] ?? '') === 'cash_on_receipt') {
                 $takePayment = false;
             }
-            if ($deliveryId === 'dpd' && ($data['payment_type'] ?? '') !== 'already_paid') {
+            // «Оплата с получателя за доставку» имеет смысл только для предоплаченного заказа (как в МС и
+            // модуле Битрикса 4.1.09): при оплате при получении ТК и так берёт всю сумму, включая доставку.
+            // Раньше это ограничение было только у DPD.
+            if (($data['payment_type'] ?? '') !== 'already_paid') {
                 $takePayment = false;
             }
 
@@ -1259,7 +1145,7 @@ class UnloadingOrder implements ModuleInterface
         }
 
         if (WC_ESL_FAKE_EXPORT) {
-            $defaultFields['fake'] = 1;
+            $defaultFields['fake'] = (int) WC_ESL_FAKE_EXPORT;
         }
 
         // Точка доработки: фильтр получает уже полностью собранный запрос на выгрузку
@@ -1373,7 +1259,7 @@ class UnloadingOrder implements ModuleInterface
         );
 
         if (WC_ESL_FAKE_EXPORT) {
-            $data['fake'] = 1;
+            $data['fake'] = (int) WC_ESL_FAKE_EXPORT;
         }
 
         if($dataAdd){
@@ -1469,7 +1355,7 @@ class UnloadingOrder implements ModuleInterface
         );
 
         if (WC_ESL_FAKE_EXPORT) {
-            $data['fake'] = 1;
+            $data['fake'] = (int) WC_ESL_FAKE_EXPORT;
         }
 
         if ($mode) {

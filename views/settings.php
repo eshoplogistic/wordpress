@@ -26,6 +26,7 @@ $list_fields = $WC_Checkout->get_checkout_fields();
 $plugin_enable                = isset( $wc_esl_plugin_enable ) ? $wc_esl_plugin_enable : '0';
 $plugin_enable_price_shipping = isset( $wc_esl_plugin_enable_price_shipping ) ? $wc_esl_plugin_enable_price_shipping : '1';
 $plugin_enable_log            = isset( $wc_esl_plugin_enable_log ) ? $wc_esl_plugin_enable_log : '0';
+$uninstall_delete_data        = isset( $wc_esl_uninstall_delete_data ) ? (string) $wc_esl_uninstall_delete_data : '0';
     $moduleVersion                = '1';
     $api_key                      = ! empty( $wc_esl_api_key ) ? $wc_esl_api_key : '';
 $api_key_wcart                = ! empty( $wc_esl_api_key_wcart ) ? $wc_esl_api_key_wcart : '';
@@ -44,6 +45,7 @@ $paymentGateways              = isset( $wc_esl_paymentGateways ) ? $wc_esl_payme
 $add_field_form               = isset( $wc_esl_add_field_form ) ? $wc_esl_add_field_form : [];
 $account_blocked              = isset( $wc_esl_account_blocked ) ? $wc_esl_account_blocked : '';
 $account_sync_error           = ! empty( $wc_esl_account_sync_error ) ? $wc_esl_account_sync_error : '';
+$widget_key_warning           = ! empty( $wc_esl_widget_key_warning ) ? $wc_esl_widget_key_warning : '';
 $account_balance              = isset( $wc_esl_account_balance ) ? $wc_esl_account_balance : '';
 $account_paid_days_text       = isset( $wc_esl_account_paid_days_text ) ? $wc_esl_account_paid_days_text : '';
 $account_free_days            = isset( $wc_esl_account_free_days ) ? $wc_esl_account_free_days : '';
@@ -155,6 +157,13 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                     </div>
                                 </div>
                             </div>
+							<?php if ( $widget_key_warning ) : ?>
+                            <div class="form-group row mb-3" id="eslWidgetKeyWarning">
+                                <div class="col-sm-10">
+                                    <div class="alert alert-warning mb-0"><?php echo esc_html( $widget_key_warning ) ?></div>
+                                </div>
+                            </div>
+							<?php endif; ?>
 
                             <div class="form-group row align-items-center mb-3">
                                 <label for="" class="col-sm-5 col-form-label">
@@ -198,6 +207,37 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                                                     Посмотреть журналы:
                                                     <a href="<?php echo esc_url(admin_url('admin.php?page=wc-status&tab=logs')); ?>">
                                                         WooCommerce → Статус → Журналы</a>
+                                                </p>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-group row align-items-center mb-3">
+                                <label for="" class="col-sm-5 col-form-label">
+									<?php esc_html_e( 'Удалять данные плагина при его удалении', 'eshoplogisticru' ) ?>
+                                </label>
+                                <div class="col-sm-5">
+                                    <div class="custom-control custom-switch">
+                                        <input
+                                                type="checkbox"
+                                                class="custom-control-input"
+                                                id="uninstallDeleteData"
+                                                name="uninstall_delete_data"
+                                            <?php echo esc_attr($uninstall_delete_data === '1' ? 'checked' : '') ?>
+                                        >
+                                        <label class="custom-control-label" for="uninstallDeleteData">
+                                            <div class="help-tip">
+                                                <p>
+                                                    Выключено (по умолчанию): при удалении плагина через «Плагины → Удалить»
+                                                    сохраняются настройки (в том числе ключ API) и служебная таблица —
+                                                    при повторной установке плагин продолжит работу с ними. Удаляются только
+                                                    задания cron и кэш.<br>
+                                                    Включено: удаляются также все настройки плагина, ключи, служебная
+                                                    таблица и история миграций. Данные доставки и выгрузки в уже
+                                                    оформленных заказах остаются в любом случае. Деактивация плагина
+                                                    ничего не удаляет.
                                                 </p>
                                             </div>
                                         </label>
@@ -1501,6 +1541,7 @@ $status_translate             = UnloadingOrder::getCarrierStatusNames();
                             </div>
 
                         </div>
+                        <?php include __DIR__ . '/settings-autoexport.php'; ?>
 	                <?php endif; ?>
 
                     </div>

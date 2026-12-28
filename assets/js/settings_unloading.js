@@ -308,6 +308,10 @@ function eslGetOrderSumMismatch(formData) {
             e.preventDefault();
 
             const form = document.getElementById('unloading_form');
+            // Проверка полей (обязательные, форматы) - сводка над формой, переход к первой ошибке
+            if (typeof eslUnloadingValidate === 'function' && !eslUnloadingValidate(form, false)) {
+                return;
+            }
             if (!form.checkValidity()) {
                 const invalid = form.querySelector(':invalid');
                 if (invalid && invalid.closest('#content4')) document.getElementById('tab4').checked = true;
@@ -827,4 +831,481 @@ document.addEventListener('change', function (event) {
     if (event.target.matches('.esl-merge-places input[name="order[combine_places][apply]"]')) {
         eslSyncMergePlaces(event.target);
     }
+});
+
+// =============================================================================
+// Проверка полей формы выгрузки перед отправкой (порт eslUnlCheckField()/
+// eslUnloadingValidate() модуля Битрикс 4.1.34-4.1.36, install/js/admin.js).
+// Правила консервативные:
+// - обязательны только поля, без которых сервер собирает неполный запрос;
+// - формат проверяется только у заполненного поля и только там, где он однозначен
+//   (телефон, e-mail, ИНН/КПП, индекс, ФИАС, паспорт РФ, габариты "Д*Ш*В", даты);
+// - отключённые (тип доставки, способ отгрузки, правила ТК) и скрытые поля не
+//   проверяются: они не отправляются с формой.
+// =============================================================================
+
+// Обязательны всегда, когда поле есть на форме и активно. Код ПВЗ активен только для
+// доставки до ПВЗ, улица/дом - только для курьера, код терминала - только при "Сами
+// привезём на терминал". "Адрес ПВЗ" в API не уходит, квартира/офис бывают не у всех.
+var ESL_UNL_REQUIRED = [
+    'terminal-code',
+    'receiver-region', 'receiver-city', 'receiver-street', 'receiver-house',
+    'receiver-name', 'receiver-phone',
+    'sender-name', 'sender-phone', 'sender-email',
+    'sender-terminal',
+    // Почта России: индекс обязателен
+    'delivery[location_to][address][index]'
+];
+
+// Адрес отправителя нужен API только при заборе груза ТК (pick_up == 1).
+var ESL_UNL_REQUIRED_ON_PICKUP = ['sender-region', 'sender-city', 'sender-street', 'sender-house'];
+
+// Коды типа документа "паспорт гражданина РФ" (ПЭК/Деловые Линии).
+var ESL_UNL_RF_PASSPORT_TYPES = ['passport', '10'];
+
+var ESL_UNL_MESSAGES = {
+    TITLE: 'Проверьте поля формы:',
+    REQUIRED: 'заполните поле',
+    PHONE: 'телефон должен содержать от 10 до 15 цифр (допустимы +, пробелы, скобки и дефис)',
+    EMAIL: 'неверный формат e-mail',
+    INN: 'ИНН - 10 цифр (организация) или 12 цифр (ИП, физлицо)',
+    KPP: 'КПП - 9 символов',
+    UNP: 'УНП - 9 цифр',
+    BIN: 'БИН - 12 цифр',
+    INDEX: 'индекс - 6 цифр',
+    FIAS: 'код ФИАС в формате xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+    PASSPORT_SERIES: 'серия паспорта РФ - 4 цифры',
+    PASSPORT_NUMBER: 'номер паспорта РФ - 6 цифр',
+    DATE: 'неверная дата',
+    DATE_PAST: 'дата не может быть в прошлом',
+    DATE_FUTURE: 'дата не может быть в будущем',
+    TIME_RANGE: 'время окончания должно быть позже времени начала',
+    DIMENSIONS: 'габариты в формате Д*Ш*В, сантиметры, например 30*20*10',
+    WEIGHT: 'вес - положительное число',
+    NUMBER: 'введите неотрицательное число',
+    QUANTITY: 'количество - целое число не меньше 1',
+    INTEGER: 'введите целое неотрицательное число',
+    MAX: 'не больше #MAX#',
+    PLACE: 'Место #N#'
+};
+
+function eslUnlMsg(code, replace) {
+    var text = ESL_UNL_MESSAGES[code] || code;
+    Object.keys(replace || {}).forEach(function (key) {
+        text = text.replace('#' + key + '#', replace[key]);
+    });
+    return text;
+}
+
+// Все поля формы, включая вынесенные за <form> с атрибутом form="unloading_form".
+function eslUnlElements(form) {
+    return Array.prototype.slice.call(form.elements);
+}
+
+function eslUnlByName(form, name) {
+    var found = null;
+    eslUnlElements(form).some(function (el) {
+        if (el.name === name) {
+            found = el;
+            return true;
+        }
+        return false;
+    });
+    return found;
+}
+
+// Поле участвует в проверке, только если оно отправится с формой и не скрыто правилами
+// ТК (hidden / display:none у обёртки). Неактивные вкладки скрыты стилями, а не этими
+// признаками, поэтому поля на них тоже проверяются.
+function eslUnlIsActive(form, el) {
+    if (!el || el.disabled || el.type === 'hidden' || el.type === 'button' || el.type === 'submit' || el.readOnly) {
+        return false;
+    }
+    if (el.name === 'tabs' || el.name === 'tabLabel') {
+        return false;
+    }
+    var node = el.parentElement;
+    while (node && node !== document.body) {
+        if (node.hidden || (node.style && node.style.display === 'none')) {
+            return false;
+        }
+        if (node === form) {
+            break;
+        }
+        node = node.parentElement;
+    }
+    return true;
+}
+
+function eslUnlDigits(value) {
+    return String(value).replace(/\D+/g, '');
+}
+
+function eslUnlIsNumber(value) {
+    return /^\d+([.,]\d+)?$/.test(String(value).trim());
+}
+
+function eslUnlToday() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+// Три положительных числа через "*", "x", "х" или знак умножения (как PlaceDimensions на сервере).
+function eslUnlIsDimensions(value) {
+    var parts = String(value).trim().split(/\s*[*xхXХ\u00d7]\s*/);
+    return parts.length === 3 && parts.every(function (part) {
+        part = part.replace(',', '.');
+        return /^\d+(\.\d+)?$/.test(part) && parseFloat(part) > 0;
+    });
+}
+
+// Ошибка поля или null.
+function eslUnlCheckField(form, el) {
+    var name = el.name;
+    var value = String(el.value || '').trim();
+
+    if (el.type === 'checkbox' || el.type === 'radio') {
+        return null;
+    }
+
+    var required = ESL_UNL_REQUIRED.indexOf(name) !== -1;
+    if (ESL_UNL_REQUIRED_ON_PICKUP.indexOf(name) !== -1) {
+        var pickUp = eslUnlByName(form, 'pick_up');
+        required = !!pickUp && pickUp.value === '1';
+    }
+    if (value === '') {
+        return required ? eslUnlMsg('REQUIRED') : null;
+    }
+
+    // Места: products[N][поле]
+    var place = name.match(/^products\[\d+\]\[(\w+)\]$/);
+    if (place) {
+        if (place[1] === 'quantity') {
+            return /^\d+$/.test(value) && parseInt(value, 10) >= 1 ? null : eslUnlMsg('QUANTITY');
+        }
+        if (['price', 'weight', 'width', 'length', 'height'].indexOf(place[1]) !== -1) {
+            return eslUnlIsNumber(value) ? null : eslUnlMsg('NUMBER');
+        }
+        return null;
+    }
+
+    if (/(^|[-\[])phone\]?$/.test(name)) {
+        var digits = eslUnlDigits(value).length;
+        return /^[\d\s()+\-]+$/.test(value) && digits >= 10 && digits <= 15 ? null : eslUnlMsg('PHONE');
+    }
+    if (/(^|[-\[])email\]?$/.test(name)) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? null : eslUnlMsg('EMAIL');
+    }
+    if (/\[inn\]$/.test(name)) {
+        return /^(\d{10}|\d{12})$/.test(value) ? null : eslUnlMsg('INN');
+    }
+    if (/\[kpp\]$/.test(name)) {
+        return /^\d{4}[\dA-Z]{2}\d{3}$/.test(value) ? null : eslUnlMsg('KPP');
+    }
+    if (/\[unp\]$/.test(name)) {
+        return /^\d{9}$/.test(value) ? null : eslUnlMsg('UNP');
+    }
+    if (/\[bin\]$/.test(name)) {
+        return /^\d{12}$/.test(value) ? null : eslUnlMsg('BIN');
+    }
+    if (name === 'delivery[location_to][address][index]') {
+        return /^\d{6}$/.test(value) ? null : eslUnlMsg('INDEX');
+    }
+    if (name === 'delivery-location_to-city_fias') {
+        return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value) ? null : eslUnlMsg('FIAS');
+    }
+
+    // Паспорт РФ: серия - 4 цифры, номер - 6 (пробелы допускаются). Для других
+    // документов формат не проверяем.
+    var passport = name.match(/^(.+)\[(passport_series|series|passport_number|number)\]$/);
+    if (passport) {
+        var docType = eslUnlByName(form, passport[1] + '[document_type]');
+        if (!docType || ESL_UNL_RF_PASSPORT_TYPES.indexOf(docType.value) === -1) {
+            return null;
+        }
+        var isSeries = passport[2] === 'passport_series' || passport[2] === 'series';
+        var need = isSeries ? 4 : 6;
+        return /^[\d\s]+$/.test(value) && eslUnlDigits(value).length === need
+            ? null : eslUnlMsg(isSeries ? 'PASSPORT_SERIES' : 'PASSPORT_NUMBER');
+    }
+
+    // Дата передачи/забора груза не в прошлом; даты выдачи документа и рождения - не в будущем.
+    if (el.type === 'date') {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+            return eslUnlMsg('DATE');
+        }
+        if (/\[produce_date\]$|\[pick_up_data\]\[date\]$/.test(name) && value < eslUnlToday()) {
+            return eslUnlMsg('DATE_PAST');
+        }
+        if (/\[(passport_date_of_issue|passport_date_of_birth)\]$|^sender\[identity\]\[date\]$/.test(name) && value > eslUnlToday()) {
+            return eslUnlMsg('DATE_FUTURE');
+        }
+        return null;
+    }
+
+    // Интервал забора: "до" позже "с".
+    if (el.type === 'time' && /\[time_to\]$/.test(name)) {
+        var from = eslUnlByName(form, name.replace(/\[time_to\]$/, '[time_from]'));
+        if (from && from.type === 'time' && from.value && value <= from.value) {
+            return eslUnlMsg('TIME_RANGE');
+        }
+        return null;
+    }
+
+    if (name === 'order[combine_places][dimensions]') {
+        return eslUnlIsDimensions(value) ? null : eslUnlMsg('DIMENSIONS');
+    }
+    if (name === 'order[combine_places][weight]') {
+        return eslUnlIsNumber(value) && parseFloat(value.replace(',', '.')) > 0 ? null : eslUnlMsg('WEIGHT');
+    }
+    if (name === 'delivery[delivery-custom-cost]') {
+        return eslUnlIsNumber(value) ? null : eslUnlMsg('NUMBER');
+    }
+
+    // Количество доп. услуги
+    if (/^complement\[/.test(name) && el.type === 'number') {
+        var max = el.getAttribute('max');
+        if (!/^\d+$/.test(value)) {
+            return eslUnlMsg('INTEGER');
+        }
+        if (max !== null && max !== '' && parseInt(value, 10) > parseInt(max, 10)) {
+            return eslUnlMsg('MAX', {MAX: max});
+        }
+        return null;
+    }
+
+    return null;
+}
+
+// Подпись поля для сводки ошибок.
+function eslUnlFieldLabel(el) {
+    var placeRow = el.closest('tbody tr[data-number], .esl-places-table tbody tr');
+    if (placeRow && /^products\[/.test(el.name)) {
+        var cell = el.closest('td');
+        var table = el.closest('table');
+        var th = table && cell ? table.querySelectorAll('thead th')[cell.cellIndex] : null;
+        var column = th ? th.textContent.trim() : (el.getAttribute('data-field') || el.name);
+        return eslUnlMsg('PLACE', {N: placeRow.sectionRowIndex + 1}) + ': ' + column.toLowerCase();
+    }
+    var box = el.closest('.form-field, .form-field_add');
+    var label = box && box.querySelector('.label');
+    if (label) {
+        return label.textContent.trim().replace(/:$/, '');
+    }
+    if (el.labels && el.labels[0]) {
+        return el.labels[0].textContent.trim().replace(/:$/, '');
+    }
+    return el.name;
+}
+
+function eslUnlClearError(el) {
+    el.classList.remove('esl-unl-invalid');
+    el.removeAttribute('aria-invalid');
+    if (el.dataset.eslUnlTitle !== undefined) {
+        el.title = el.dataset.eslUnlTitle;
+        delete el.dataset.eslUnlTitle;
+    }
+    var box = el.closest('.form-field, .form-field_add');
+    var note = box && box.querySelector(':scope > .esl-unl-field__error');
+    if (note) {
+        note.remove();
+    }
+}
+
+function eslUnlShowError(el, message) {
+    el.classList.add('esl-unl-invalid');
+    el.setAttribute('aria-invalid', 'true');
+    // В таблице мест подсказку под ячейкой не выводим (узкие колонки) - только рамка,
+    // title и пункт в сводке над формой.
+    if (el.closest('td')) {
+        if (el.dataset.eslUnlTitle === undefined) {
+            el.dataset.eslUnlTitle = el.title || '';
+        }
+        el.title = message;
+        return;
+    }
+    var box = el.closest('.form-field, .form-field_add');
+    if (box) {
+        var note = document.createElement('div');
+        note.className = 'esl-unl-field__error';
+        note.textContent = message;
+        box.appendChild(note);
+    }
+}
+
+function eslUnlSummaryBox(form) {
+    var box = document.getElementById('esl-unl-errors');
+    if (!box) {
+        box = document.createElement('div');
+        box.id = 'esl-unl-errors';
+        box.className = 'esl-unl-errors';
+        box.setAttribute('role', 'alert');
+        form.parentNode.insertBefore(box, form);
+    }
+    return box;
+}
+
+function eslUnlEscape(text) {
+    var div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// Открыть вкладку формы (radio #tabN управляет секцией #contentN), где лежит поле.
+function eslUnlOpenTab(el) {
+    var section = el.closest('section[id^="content"]');
+    if (!section) {
+        return;
+    }
+    var tab = document.getElementById('tab' + section.id.replace('content', ''));
+    if (tab && !tab.checked) {
+        tab.checked = true;
+        tab.dispatchEvent(new Event('change', {bubbles: true}));
+    }
+}
+
+// Проверяет всю форму: подсвечивает поля, пишет сводку над формой и открывает вкладку
+// с первой ошибкой. Возвращает true, если ошибок нет. silent - перепроверка "на лету":
+// без перехода к полю.
+function eslUnloadingValidate(form, silent) {
+    var errors = [];
+    var state = form.eslValidation || {submitted: true, touched: {}};
+    if (!silent) {
+        state.submitted = true;
+    }
+
+    eslUnlElements(form).forEach(function (el) {
+        if (!el.name) {
+            return;
+        }
+        eslUnlClearError(el);
+        if (!eslUnlIsActive(form, el)) {
+            return;
+        }
+        var message = eslUnlCheckField(form, el);
+        // Наименование места пустым быть не может - без него ТК не примет место.
+        if (!message && /^products\[\d+\]\[name\]$/.test(el.name) && String(el.value).trim() === '') {
+            message = eslUnlMsg('REQUIRED');
+        }
+        if (message) {
+            errors.push({el: el, message: message});
+            // Ошибку формата заполненного поля показываем сразу, "заполните поле" - только
+            // после того, как менеджер побывал в поле или нажал "Выгрузить".
+            if (state.submitted || state.touched[el.name] || String(el.value).trim() !== '') {
+                eslUnlShowError(el, message);
+            }
+        }
+    });
+
+    var box = eslUnlSummaryBox(form);
+    if (silent && !state.submitted) {
+        // До первой попытки выгрузки сводку не показываем - только подсветку формата.
+        return errors.length === 0;
+    }
+    if (!errors.length) {
+        box.innerHTML = '';
+        return true;
+    }
+
+    box.innerHTML = '<div class="esl-unl-errors__title">' + eslUnlEscape(eslUnlMsg('TITLE')) + '</div><ul class="esl-unl-errors__list">'
+        + errors.map(function (error) {
+            return '<li>' + eslUnlEscape(eslUnlFieldLabel(error.el) + ': ' + error.message) + '</li>';
+        }).join('') + '</ul>';
+
+    if (silent) {
+        return false;
+    }
+
+    var first = errors[0].el;
+    eslUnlOpenTab(first);
+    setTimeout(function () {
+        try {
+            first.focus();
+        } catch (e) {}
+    }, 0);
+    box.scrollIntoView({block: 'nearest'});
+    return false;
+}
+
+// Проверка в реальном времени: при уходе из поля и при изменении перепроверяется вся
+// форма (зависимые поля - время "с"/"до", адрес при смене способа отгрузки - обновляются
+// вместе), а пока у поля висит ошибка - на каждом вводе.
+function eslUnloadingWireValidation(form) {
+    if (!form || form.eslValidation) {
+        return;
+    }
+    form.eslValidation = {submitted: false, touched: {}};
+
+    function revalidate() {
+        // Обработчики видимости (тип доставки, способ отгрузки, правила ТК) висят на
+        // document и срабатывают после формы - проверяем после них.
+        setTimeout(function () {
+            eslUnloadingValidate(form, true);
+        }, 0);
+    }
+
+    function touch(event) {
+        var el = event.target;
+        if (el && el.name) {
+            form.eslValidation.touched[el.name] = true;
+        }
+        revalidate();
+    }
+
+    document.addEventListener('focusout', function (event) {
+        if (event.target && event.target.form === form) {
+            touch(event);
+        }
+    });
+    document.addEventListener('change', function (event) {
+        if (event.target && event.target.form === form) {
+            touch(event);
+        }
+    });
+    document.addEventListener('input', function (event) {
+        var el = event.target;
+        if (el && el.form === form && (form.eslValidation.submitted || el.classList.contains('esl-unl-invalid'))) {
+            revalidate();
+        }
+    });
+
+    // Значения, подставленные из заказа и настроек, проверяются сразу при открытии формы
+    // (видны только ошибки формата, пустые обязательные поля не подсвечиваются).
+    revalidate();
+}
+
+window.addEventListener('load', function () {
+    eslUnloadingWireValidation(document.getElementById('unloading_form'));
+});
+
+// «Повторить» автовыгрузку заказа (views/unloading-autoexport.php -> Ajax::autoExportRetry)
+document.addEventListener('click', function (event) {
+    var button = event.target.closest('#esl-autoexport-retry');
+    if (!button || button.disabled) {
+        return;
+    }
+    button.disabled = true;
+    jQuery.ajax({
+        method: 'POST',
+        url: wc_esl_shipping_global.ajaxUrl,
+        data: {
+            action: 'wc_esl_shipping_autoexport_retry',
+            nonce: wc_esl_shipping_global.nonce,
+            order_id: button.getAttribute('data-order-id')
+        },
+        dataType: 'json',
+        timeout: 30000,
+        error: function () {
+            button.disabled = false;
+            PushEsl.addItem('error', 'Нет ответа от сервера');
+        },
+        success: function (response) {
+            PushEsl.addItem(response && response.success === true ? 'success' : 'error', (response && response.msg) || 'Ошибка');
+            if (response && response.success === true) {
+                setTimeout(function () { window.location.reload(); }, 800);
+            } else {
+                button.disabled = false;
+            }
+        }
+    });
 });

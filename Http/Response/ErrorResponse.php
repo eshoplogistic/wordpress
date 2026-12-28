@@ -51,7 +51,11 @@ class ErrorResponse implements ApiResponseInterface, \JsonSerializable
 		return [];
 	}
 
-    public function jsonSerialize(): mixed
+    // Без типа возврата: «mixed» появился в PHP 8.0, а плагин поддерживает PHP 7.4 (Requires PHP),
+    // где «: mixed» означает класс mixed и ответ-массив падает с TypeError. Атрибут убирает
+    // Deprecated о «tentative return type» в PHP 8.1+, в PHP 7.4 это просто комментарий.
+    #[\ReturnTypeWillChange]
+    public function jsonSerialize()
     {
         return [
             'success' => false,

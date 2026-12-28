@@ -32,7 +32,24 @@ class ExceptionResponse implements ApiResponseInterface, \JsonSerializable
         return true;
     }
 
-    public function jsonSerialize(): mixed
+    /**
+     * Сетевой сбой (таймаут, DNS, разрыв соединения) - данных ответа нет. Метод нужен тем же
+     * вызывающим местам, что и у CollectionResponse/ErrorResponse ($result->data()): без него
+     * сбой сети на расчёте (Classes/Shipping/Base.php) или на follow-up get после выгрузки
+     * (Modules/UnloadingOrder.php) заканчивался фатальной ошибкой "Call to undefined method".
+     *
+     * @return array
+     */
+    public function data(): array
+    {
+        return [];
+    }
+
+    // Без типа возврата: «mixed» появился в PHP 8.0, а плагин поддерживает PHP 7.4 (Requires PHP),
+    // где «: mixed» означает класс mixed и ответ-массив падает с TypeError. Атрибут убирает
+    // Deprecated о «tentative return type» в PHP 8.1+, в PHP 7.4 это просто комментарий.
+    #[\ReturnTypeWillChange]
+    public function jsonSerialize()
     {
         return [
             'success' => false,

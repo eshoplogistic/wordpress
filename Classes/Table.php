@@ -98,8 +98,11 @@ class Table extends WP_List_Table {
 		) );
 
 		$columns                           = $this->get_columns();
-		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- WordPress core global, must use this exact name.
-		$_wp_column_headers[ $screen->id ] = $columns;
+		// Экрана нет вне админки (форму рисует автовыгрузка из cron, Helpers\ExportDataBuilder).
+		if ( $screen ) {
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- WordPress core global, must use this exact name.
+			$_wp_column_headers[ $screen->id ] = $columns;
+		}
 
 		$records = array();
 		if($items){

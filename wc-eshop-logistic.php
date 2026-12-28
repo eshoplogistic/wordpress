@@ -11,7 +11,7 @@
  * @wordpress-plugin
  * Plugin Name:       eShopLogistic Shipping Calculator
  * Plugin URI:        https://wp.eshoplogistic.ru/
- * Description:       Integration with eShopLogistic service for shipping calculation with multiple carriers: CDEK, DPD, IML, Post Russia, Delovye Linii, PEC, Dostavista, GTD, Baikal Service and others. Calculates delivery cost and time in cart and product card.
+ * Description:       Integration with eShopLogistic service for shipping calculation with multiple carriers: CDEK, DPD, IML, Post Russia, Delovye Linii, PEC, Dostavista, Baikal Service and others. Calculates delivery cost and time in cart and product card.
  * Version:           3.2.15
  * Author:            eShopLogistic
  * Author URI:        https://eshoplogistic.ru/
@@ -58,9 +58,10 @@ define( 'WC_ESL_PREFIX', 'wc_esl_' );
 
 define( 'WC_ESL_MIGRATOR_HISTORY_KEY', 'wc_esl_migrations_history' );
 
-// Тестовая выгрузка: когда true, во все запросы к API (создание/инфо/печать заказа
-// в Modules\UnloadingOrder) добавляется 'fake' => 1 — переключатель одного места
-// для локального тестирования выгрузки без реального создания заказа у ТК.
+// Тестовая выгрузка: во все запросы к API по заказу (создание/инфо/статус/печать/удаление
+// в Modules\UnloadingOrder) добавляется 'fake' => <режим> — заявка у ТК не создаётся, ответ
+// подменяет сам API. false/0 — выключено; true/1 — успешный заказ; 2 — данные трекинга
+// вместо заказа; 3 — ошибка 422. Переключатель одного места для тестирования выгрузки.
 define( 'WC_ESL_FAKE_EXPORT', false );
 
 // Versions <= 2.2.22 wrote raw API logs (incl. customer PII and API keys) to a

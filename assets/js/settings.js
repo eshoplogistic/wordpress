@@ -353,6 +353,7 @@ function eslRun() {
 		enablePluginCheckbox: document.getElementById('enablePlugin'),
 		enablePluginPriceShippingCheckbox: document.getElementById('enablePluginPriceShipping'),
 		enablePluginLogCheckbox: document.getElementById('enablePluginLog'),
+		uninstallDeleteDataCheckbox: document.getElementById('uninstallDeleteData'),
 		apiKeyInput: document.getElementById('apiKeyInput'),
 		apiKeyForm: document.getElementById('apiKeyForm'),
 		apiKeyStatusBlock: document.getElementById('apiKeyStatusBlock'),
@@ -400,6 +401,12 @@ function eslRun() {
 			this.enablePluginLogCheckbox.addEventListener('change', this.changeEnablePluginLogCheckbox.bind({
 				_self: this
 			}));
+
+			if (this.uninstallDeleteDataCheckbox) {
+				this.uninstallDeleteDataCheckbox.addEventListener('change', this.changeUninstallDeleteDataCheckbox.bind({
+					_self: this
+				}));
+			}
 
 			this.apiKeyForm.addEventListener('submit', this.submitApiKeyForm.bind({
 				_self: this
@@ -640,6 +647,30 @@ function eslRun() {
 			PreloaderEsl.hide(_self.generalOptionsWrapperSelector);
 		},
 
+
+		changeUninstallDeleteDataCheckbox: function (event) {
+			let _self = this._self;
+			let data = {
+				action: 'wc_esl_shipping_change_uninstall_delete_data',
+				status: event.target.checked ? 'true' : 'false',
+				nonce: wc_esl_shipping_global.nonce
+			};
+
+			PreloaderEsl.show(_self.generalOptionsWrapperSelector);
+
+			HttpClientEsl.post(data, function (response) {
+				if (response && response.status === 'success') {
+					PushEsl.addItem(response.status, response.msg);
+					if (response.data && typeof response.data.wc_esl_shipping_uninstall_delete_data !== 'undefined') {
+						const v = response.data.wc_esl_shipping_uninstall_delete_data;
+						_self.uninstallDeleteDataCheckbox.checked = v === 1 || v === '1';
+					}
+				} else {
+					PushEsl.addItem(response?.status || 'error', response?.msg || 'Ошибка');
+				}
+				PreloaderEsl.hide(_self.generalOptionsWrapperSelector);
+			});
+		},
 
 		changeEnablePluginLogCheckbox: function (event) {
 			let _self = this._self;
@@ -1459,4 +1490,53 @@ window.addEventListener('load', () => {
     }
     window.addEventListener('resize', reposition);
     document.addEventListener('scroll', reposition, true);
+})();
+
+// Автовыгрузка заказов (views/settings-autoexport.php -> Ajax::saveAutoExport). Своя форма и своё
+// сохранение: форма выгрузки (#eslExportForm) хранит поля плоско и не умеет списков значений.
+(function () {
+    function checked(form, name) {
+        return Array.prototype.filter.call(form.querySelectorAll('input[name="' + name + '"]'), function (el) {
+            return el.checked;
+        }).map(function (el) {
+            return el.value;
+        });
+    }
+
+    function wire() {
+        var form = document.getElementById('eslAutoExportForm');
+        if (!form || typeof HttpClientEsl === 'undefined') {
+            return;
+        }
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            var settings = {
+                enabled: form.elements.enabled.checked ? '1' : '0',
+                only_paid: form.elements.only_paid.checked ? '1' : '0',
+                delay: form.elements.delay.value,
+                error_status: form.elements.error_status.value,
+                statuses: checked(form, 'statuses'),
+                carriers: checked(form, 'carriers')
+            };
+            PreloaderEsl.show('#eslAutoExportWrap');
+            HttpClientEsl.post({
+                action: 'wc_esl_shipping_save_autoexport',
+                settings: JSON.stringify(settings),
+                nonce: wc_esl_shipping_global.nonce
+            }, function (response) {
+                PreloaderEsl.hide('#eslAutoExportWrap');
+                if (!response) {
+                    PushEsl.addItem('error', 'Нет ответа от сервера');
+                    return;
+                }
+                PushEsl.addItem(response.status || (response.success ? 'success' : 'error'), response.msg || response.data || '');
+            });
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', wire);
+    } else {
+        wire();
+    }
 })();

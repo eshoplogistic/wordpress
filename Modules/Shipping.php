@@ -7,6 +7,7 @@ use eshoplogistic\WCEshopLogistic\Classes\View;
 use eshoplogistic\WCEshopLogistic\Contracts\ModuleInterface;
 use eshoplogistic\WCEshopLogistic\DB\OptionsRepository;
 use eshoplogistic\WCEshopLogistic\Helpers\EslLogger;
+use eshoplogistic\WCEshopLogistic\Helpers\FramePrice;
 use eshoplogistic\WCEshopLogistic\Helpers\ShippingHelper;
 use eshoplogistic\WCEshopLogistic\Http\WpHttpClient;
 use eshoplogistic\WCEshopLogistic\Models\CheckoutOrderData;
@@ -164,6 +165,8 @@ class Shipping implements ModuleInterface
         if (isset($shippingFrame['price']) && is_array($shippingFrame['price']) && isset($shippingFrame['price']['value'])) {
             $cost = (float) $shippingFrame['price']['value'];
         }
+        // Цену прислал браузер - не ниже расчёта сервера (Helpers\FramePrice).
+        $cost = (float) FramePrice::trusted($shippingFrame, FramePrice::sessionCity(), $cost);
 
         $pluginEnableShippingPrice = $optionsRepository->getOption('wc_esl_shipping_plugin_enable_price_shipping');
         if ($pluginEnableShippingPrice) {

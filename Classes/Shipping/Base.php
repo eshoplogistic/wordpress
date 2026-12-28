@@ -16,6 +16,7 @@ use eshoplogistic\WCEshopLogistic\Models\CheckoutOrderData;
 use eshoplogistic\WCEshopLogistic\Helpers\ShippingHelper;
 use eshoplogistic\WCEshopLogistic\Helpers\ConflictPluginsHelper;
 use eshoplogistic\WCEshopLogistic\Helpers\EslLogger;
+use eshoplogistic\WCEshopLogistic\Helpers\FramePrice;
 
 class Base extends \WC_Shipping_Method
 {
@@ -308,7 +309,9 @@ class Base extends \WC_Shipping_Method
 			$labelTitle = str_replace(':',' -',$this->title).' - '.$labelDescription;
 		}
 
-		if($cost === 0)
+		// В режиме «цена в названии» (опция выключена) цена уже дописана в label, а $cost
+		// обнулён намеренно — «: Бесплатно» здесь противоречило бы показанной цене.
+		if($cost === 0 && $pluginEnableShippingPrice)
 			$labelTitle = $labelTitle.': Бесплатно';
 
 		if(isset($shippingMethods[$this->get_rate_id()]['time']['value']))
@@ -390,10 +393,12 @@ class Base extends \WC_Shipping_Method
 				if($shippingFrame['time'])
 					$labelTitle = $labelTitle.'. Срок доставки - '.$shippingFrame['time'];
 
-				if($shippingFrame['price']['value'] === 0 && $pluginEnableShippingPrice)
+				// Цену прислал браузер - не ниже расчёта сервера (Helpers\FramePrice).
+				$framePrice = FramePrice::trusted($shippingFrame, $widgetCityEsl, $shippingFrame['price']['value'] ?? 0);
+				if($framePrice === 0 && $pluginEnableShippingPrice)
 					$labelTitle = $labelTitle.': Бесплатно';
 				else
-					$cost = $shippingFrame['price']['value'];
+					$cost = $framePrice;
 			}
 		}
 

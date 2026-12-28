@@ -15,6 +15,7 @@ use eshoplogistic\WCEshopLogistic\Api\EshopLogisticApi;
 use eshoplogistic\WCEshopLogistic\Http\WpHttpClient;
 use eshoplogistic\WCEshopLogistic\DB\OptionsRepository;
 use eshoplogistic\WCEshopLogistic\Services\SessionService;
+use eshoplogistic\WCEshopLogistic\Services\AutoExportService;
 
 if (! defined('ABSPATH')) {
 	exit;
@@ -68,6 +69,7 @@ class Ajax implements ModuleInterface
 		add_action('wp_ajax_wc_esl_shipping_change_enable_plugin', [$this, 'changeEnablePlugin']);
 		add_action('wp_ajax_wc_esl_shipping_change_enable_plugin_price_shipping', [$this, 'changeEnablePluginPriceShipping']);
 		add_action('wp_ajax_wc_esl_shipping_change_enable_plugin_log', [$this, 'changeEnablePluginLog']);
+		add_action('wp_ajax_wc_esl_shipping_change_uninstall_delete_data', [$this, 'changeUninstallDeleteData']);
 		add_action('wp_ajax_wc_esl_shipping_save_api_key', [$this, 'saveApiKey']);
 		add_action('wp_ajax_wc_esl_shipping_save_api_key_wcart', [$this, 'saveApiKeyWCart']);
 		add_action('wp_ajax_wc_esl_shipping_save_api_key_ya', [$this, 'saveApiKeyYa']);
@@ -91,6 +93,8 @@ class Ajax implements ModuleInterface
 		add_action('wp_ajax_wc_esl_shipping_get_export_fields', [$this, 'getExportExtraFields']);
 		add_action('wp_ajax_wc_esl_shipping_search_terminal', [$this, 'searchTerminalAdmin']);
 		add_action('wp_ajax_wc_esl_shipping_search_freight', [$this, 'searchFreightAdmin']);
+		add_action('wp_ajax_wc_esl_shipping_save_autoexport', [$this, 'saveAutoExport']);
+		add_action('wp_ajax_wc_esl_shipping_autoexport_retry', [$this, 'autoExportRetry']);
 	}
 
 	public function changeEnablePlugin()
@@ -149,6 +153,34 @@ class Ajax implements ModuleInterface
 
 		$optionsController = new OptionsController();
 		$response = $optionsController->save($request);
+
+		$response->send();
+	}
+
+	/**
+	 * «Удалять данные при удалении плагина» (см. uninstall.php).
+	 */
+	public function changeUninstallDeleteData()
+	{
+		if( !isset($_POST['nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'wc-esl-shipping') ) {
+			wp_send_json_error('Security check failed');
+			return;
+		}
+
+		if( !current_user_can('manage_woocommerce') ) {
+			wp_send_json_error('Insufficient permissions');
+			return;
+		}
+
+		$status = isset($_POST['status']) ? sanitize_text_field(wp_unslash($_POST['status'])) : null;
+
+		$options = [];
+		$options['data']['wc_esl_shipping'] = array(
+			'uninstall_delete_data' => $status === 'true' ? 1 : 0
+		);
+
+		$optionsController = new OptionsController();
+		$response = $optionsController->save(new Request($options));
 
 		$response->send();
 	}
@@ -406,6 +438,52 @@ class Ajax implements ModuleInterface
 		$response = $optionsController->saveExportForm($result);
 
 		$response->send();
+	}
+
+	/** Настройки автовыгрузки (Настройки -> «Выгрузка заказов» -> «Автовыгрузка заказов») */
+	public function saveAutoExport()
+	{
+		if( !isset($_POST['nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'wc-esl-shipping') ) {
+			wp_send_json_error('Security check failed');
+			return;
+		}
+		if( !current_user_can('manage_woocommerce') ) {
+			wp_send_json_error('Insufficient permissions');
+			return;
+		}
+
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Decoded and sanitized below; saveSettings() keeps only known statuses/carriers.
+		$settings = isset($_POST['settings']) && is_string($_POST['settings']) ? json_decode(wp_unslash($_POST['settings']), true) : null;
+		$settings = is_array($settings) ? $this->sanitize_array($settings) : array();
+		AutoExportService::saveSettings($settings);
+
+		$message = __('Настройки автовыгрузки сохранены', 'eshoplogisticru');
+		if (AutoExportService::isEnabled() && !AutoExportService::getTriggerStatuses()) {
+			$message .= '. ' . __('Выберите статусы заказа - без них автовыгрузка не запустится.', 'eshoplogisticru');
+		}
+		if (AutoExportService::isEnabled() && !AutoExportService::hasScheduler()) {
+			wp_send_json(['status' => 'error', 'msg' => __('Нет планировщика задач WooCommerce (Action Scheduler) - автовыгрузка работать не будет.', 'eshoplogisticru')]);
+		}
+		wp_send_json(['status' => 'success', 'msg' => $message]);
+	}
+
+	/** «Повторить» автовыгрузку заказа (блок «Автовыгрузка» в заказе) */
+	public function autoExportRetry()
+	{
+		if( !isset($_POST['nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'wc-esl-shipping') ) {
+			wp_send_json_error('Security check failed');
+			return;
+		}
+		if( !current_user_can('manage_woocommerce') ) {
+			wp_send_json_error('Insufficient permissions');
+			return;
+		}
+
+		$orderId = isset($_POST['order_id']) ? absint(wp_unslash($_POST['order_id'])) : 0;
+		if ($orderId && AutoExportService::enqueue($orderId, true)) {
+			wp_send_json(['success' => true, 'msg' => __('Заказ поставлен в очередь автовыгрузки', 'eshoplogisticru')]);
+		}
+		wp_send_json(['success' => 'error', 'msg' => __('Заказ уже в очереди, выгружается или ждёт подтверждения ТК', 'eshoplogisticru')]);
 	}
 
 	public function saveAddField()
@@ -1241,8 +1319,22 @@ class Ajax implements ModuleInterface
 			$data['comment'] = $dellineComment;
 		}
 
+		// Тот же заказ может выгружать автовыгрузка (Services\AutoExportService) - второй create дал бы дубль у ТК
+		$lockOrderId = (int) ($data['order_id'] ?? 0);
+		if ($lockOrderId && !AutoExportService::lockManual($lockOrderId)) {
+			wp_send_json([
+				'success' => 'error',
+				'msg' => __('Заказ сейчас выгружается автоматически. Обновите страницу через минуту.', 'eshoplogisticru')
+			]);
+		}
 		$unloading = new UnloadingOrder();
-		$resultParams = $unloading->params_delivery_init($data);
+		try {
+			$resultParams = $unloading->params_delivery_init($data);
+		} finally {
+			if ($lockOrderId) {
+				AutoExportService::unlockManual($lockOrderId);
+			}
+		}
 
 		if ($resultParams->hasErrors()) {
 			$error = $resultParams->jsonSerialize();

@@ -8,9 +8,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $wc_esl_shippingMethods    = $wc_esl_shippingMethods ?? array();
 $wc_esl_pendingConfirmation = !empty($wc_esl_shippingMethods['pending_confirmation']);
+// Заказ выгружен, если у ТК есть заявка (answer.order.id), даже без статуса и трека (как в модуле
+// Битрикса): иначе «Выгрузить» оставалась активной (дубль у ТК, теперь сервер такой create отклоняет),
+// а «Удалить» - скрытой, и заказ нельзя было ни выгрузить заново, ни удалить выгрузку.
 $wc_esl_unloadingStatus     = isset($wc_esl_shippingMethods['answer']['state']['status']['code'])
-    || (!empty($wc_esl_shippingMethods['answer']['order']['id'])
-        && ($wc_esl_pendingConfirmation || !empty($wc_esl_shippingMethods['tracking'])));
+    || !empty($wc_esl_shippingMethods['answer']['order']['id']);
 ?>
 
 <?php if($wc_esl_unloadingStatus): ?>

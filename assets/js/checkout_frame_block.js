@@ -228,8 +228,25 @@
      * только пока выбран сам ESL-метод: у других методов (например, "Самовывоз") 0 — это
      * настоящая бесплатная доставка, а не нерассчитанная.
      */
+    // Состояние выбора службы в виджете на этой странице:
+    //  'unknown'     — виджет ещё ничего не сообщил (не трогаем итоги: в сессии может
+    //                  быть подтверждённый ранее выбор, в т.ч. настоящая бесплатная доставка);
+    //  'available'   — список служб загружен, но служба ещё не подтверждена;
+    //  'unavailable' — в этот НП служб нет;
+    //  'selected'    — служба выбрана (её 0 — настоящая бесплатная доставка).
+    let eslServiceState = 'unknown';
+
+    function setEslServiceState(state) {
+        eslServiceState = state;
+        patchUncalculatedShippingTotal();
+    }
+
     function patchUncalculatedShippingTotal() {
-        if (!isEslMethodSelected() || hasSelectedCity()) {
+        if (!isEslMethodSelected()) {
+            return;
+        }
+        // С городом и подтверждённой (или неизвестной) службой 0 — реальная цена.
+        if (hasSelectedCity() && eslServiceState !== 'available' && eslServiceState !== 'unavailable') {
             return;
         }
 
@@ -1565,6 +1582,65 @@
     }
 
     /**
+     * Ключ корзинного виджета отклонён API: прокси плагина (REST widget-data, widget/client)
+     * добавляет в ответ esl_widget_key_rejected и сам запоминает отказ — тогда PHP больше не
+     * отдаёт ставку wc_esl_frame_mixed (см. Helpers\WidgetKey). Один раз перезапрашиваем ставки,
+     * чтобы пункт «Калькулятор доставки ESL» пропал сразу, без перезагрузки страницы.
+     * Ответ только читаем (копию), запрос виджета не меняется.
+     */
+    let eslKeyRejectHandled = false;
+
+    function installWidgetKeyRejectWatcher() {
+        const isWidgetUrl = function (url) {
+            const u = (url && typeof url === 'object' && typeof url.url === 'string') ? url.url : url;
+            return typeof u === 'string' && u.indexOf('widget-data') !== -1;
+        };
+        const onResponse = function (text) {
+            try {
+                if (eslKeyRejectHandled || typeof text !== 'string' || text.indexOf('esl_widget_key_rejected') === -1) {
+                    return;
+                }
+                eslKeyRejectHandled = true;
+                console.warn('eShopLogistic: ключ корзинного виджета отклонён API, доставка ESL скрыта');
+                refreshCheckoutAfterShippingUpdate();
+            } catch (e) {
+                // Наблюдатель не должен ломать работу виджета.
+            }
+        };
+
+        try {
+            const origOpen = XMLHttpRequest.prototype.open;
+            XMLHttpRequest.prototype.open = function (method, url) {
+                try {
+                    if (!eslKeyRejectHandled && isWidgetUrl(url)) {
+                        this.addEventListener('load', function () {
+                            onResponse(String(this.responseText || ''));
+                        });
+                    }
+                } catch (e) {}
+                return origOpen.apply(this, arguments);
+            };
+        } catch (e) {}
+
+        if (typeof window.fetch === 'function') {
+            const origFetch = window.fetch;
+            window.fetch = function (url) {
+                const result = origFetch.apply(this, arguments);
+                try {
+                    if (!eslKeyRejectHandled && isWidgetUrl(url) && result && typeof result.then === 'function') {
+                        result.then(function (response) {
+                            if (response && typeof response.clone === 'function') {
+                                response.clone().text().then(onResponse, function () {});
+                            }
+                        }, function () {});
+                    }
+                } catch (e) {}
+                return result;
+            };
+        }
+    }
+
+    /**
      * Принудительно обновить данные checkout для Blocks и legacy.
      */
     function refreshCheckoutAfterShippingUpdate() {
@@ -2288,6 +2364,7 @@
             }
 
             if (isNotAvailable) {
+                setEslServiceState('unavailable');
                 descText.textContent = 'Нет доступных вариантов доставки.';
                 desc.style.display = '';
                 setChooseButtonVisible(false);
@@ -2296,6 +2373,10 @@
 
             if (!Array.isArray(services) || services.length === 0) {
                 return;
+            }
+
+            if (eslServiceState !== 'selected') {
+                setEslServiceState('available');
             }
 
             if (!descText.querySelector('.count')) {
@@ -2388,6 +2469,7 @@
             }
 
             notAvailableReportedCity = null;
+            setEslServiceState('selected');
 
             const selectedHash = getServiceSignature(deliveryData);
             const frameData = buildLegacyShippingFrameData(deliveryData);
@@ -2872,6 +2954,7 @@
         setupAddressSelectionForBlocks();
         setupCityModalForBlocks();
         setupShippingMethodObserver();
+        installWidgetKeyRejectWatcher();
         subscribeToWooEvents();
         handleShippingMethodChange();
         setupUseForBillingCheckbox();

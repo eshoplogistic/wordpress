@@ -1188,3 +1188,76 @@
 .modal-esl .esl-merge-options[hidden] {
     display: none;
 }
+
+/* Проверка полей формы выгрузки (eslUnloadingValidate в settings_unloading.js) */
+.modal-esl .esl-unl-invalid,
+#unloading_form .esl-unl-invalid {
+    border-color: #d63638 !important;
+    box-shadow: 0 0 0 1px #d63638;
+}
+.modal-esl .esl-unl-field__error {
+    color: #d63638;
+    font-size: 12px;
+    line-height: 1.4;
+    margin-top: 4px;
+    grid-column: 1 / -1;
+}
+.esl-unl-errors:empty {
+    display: none;
+}
+.esl-unl-errors {
+    /* стоит перед <form> в flex-строке вкладок: занимает всю ширину отдельной строкой */
+    flex: 1 1 100%;
+    width: 100%;
+    box-sizing: border-box;
+    border-left: 4px solid #d63638;
+    background: #fcf0f1;
+    padding: 8px 12px;
+    margin: 8px 0 12px;
+    color: #1d2327;
+}
+.esl-unl-errors__title {
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+.esl-unl-errors__list {
+    margin: 0 0 0 18px;
+    list-style: disc;
+}
+
+/* Автовыгрузка в метабоксе заказа (views/unloading-autoexport.php) */
+.esl-autoexport {
+    margin: 10px 0 0;
+    padding: 8px 10px;
+    border: 1px solid #dcdcde;
+    border-radius: var(--esl-radius-sm);
+    background: #f6f7f7;
+    font-size: 12px;
+}
+.esl-autoexport p {
+    margin: 0 0 6px;
+}
+.esl-autoexport--error {
+    border-color: rgba(214, 54, 56, .35);
+    background: rgba(214, 54, 56, .06);
+}
+.esl-autoexport--done {
+    border-color: rgba(0, 163, 42, .2);
+    background: rgba(0, 163, 42, .06);
+}
+.esl-autoexport__error {
+    color: #b32d2e;
+    word-break: break-word;
+}
+.esl-autoexport__next,
+.esl-autoexport__time {
+    color: #646970;
+}
+.esl-autoexport__log ul {
+    margin: 6px 0 0;
+    padding-left: 14px;
+    list-style: disc;
+}
+.esl-autoexport__log li {
+    margin: 0 0 4px;
+}

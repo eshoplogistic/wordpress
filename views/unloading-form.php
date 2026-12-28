@@ -231,6 +231,11 @@ foreach ( (array) $wc_esl_placesItems as $wc_esl_placeRow ) {
                                        value="<?php echo esc_attr($wc_esl_address['city']) ?>">
                             </div>
                             <div class="form-field">
+                                <label class="label" for="delivery-location_to-city_fias">Код ФИАС населённого пункта:</label>
+                                <input class="form-value" id="delivery-location_to-city_fias" name="delivery-location_to-city_fias" type="text"
+                                       value="<?php echo esc_attr($wc_esl_cityFiasTo ?? '') ?>">
+                            </div>
+                            <div class="form-field">
                                 <label class="label" for="receiver-district">Район:</label>
                                 <input class="form-value" id="receiver-district" name="receiver-district" type="text" value="<?php echo esc_attr($wc_esl_district) ?>">
                             </div>

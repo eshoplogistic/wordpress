@@ -52,10 +52,13 @@ class EshopLogisticApi
 	 */
 	private $initAccount;
 
+	/** Партнёрский ключ плагина (константа - чтобы журнал мог скрыть его, см. EslLogger::maskSecrets()). */
+	const PARTNER_KEY = '264a7a4e8112746.78051365';
+
 	/**
 	 * @var string
 	 */
-	private $partnerKey = '264a7a4e8112746.78051365';
+	private $partnerKey = self::PARTNER_KEY;
 
 	/**
 	 * @param HttpClient $client
@@ -131,7 +134,8 @@ class EshopLogisticApi
 	{
 		$this->generateApiUrl( 'delivery/calculation' );
 		$data['service'] = $delivery;
-		unset($data['from']);
+		// Город-отправитель из настроек метода (CalculationService) передаётся в расчёт; пустой - не шлём.
+		if ( empty( $data['from'] ) ) unset( $data['from'] );
 
 		return $this->sendLoadRequest( $data );
 	}

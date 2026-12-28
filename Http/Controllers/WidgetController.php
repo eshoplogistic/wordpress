@@ -3,6 +3,7 @@
 namespace eshoplogistic\WCEshopLogistic\Http\Controllers;
 
 use eshoplogistic\WCEshopLogistic\Helpers\SenderCities;
+use eshoplogistic\WCEshopLogistic\Helpers\WidgetKey;
 
 use eshoplogistic\WCEshopLogistic\Api\EshopLogisticApi;
 use eshoplogistic\WCEshopLogistic\Contracts\ResponseInterface;
@@ -54,6 +55,10 @@ class WidgetController extends Controller {
 					}
 					$out = $request;
 				}
+
+				if ( trim( $method ) === 'widget/client' && is_array( $out ) ) {
+					$out = $this->checkWidgetKeyResponse( $out, $query_data );
+				}
 			}
 		}
 
@@ -79,9 +84,9 @@ class WidgetController extends Controller {
 		);
 		if (!empty($data['from'])) $cacheJson['from'] = $data['from'];
 		$cache_key = md5( 'widget/calculation' . json_encode( $cacheJson ) );
-		if ( false === get_transient( $cache_key ) ) {
-			set_transient( $cache_key, $result, self::CACHE_TTL );
-		}
+		// Всегда последний запрошенный виджетом расчёт: по этому кэшу сверяется цена доставки
+		// (Helpers\FramePrice), а после возврата к прежней корзине он мог остаться от другой.
+		set_transient( $cache_key, $result, self::CACHE_TTL );
 	}
 
 	/**
@@ -107,6 +112,38 @@ class WidgetController extends Controller {
 		}
 
 		return $sanitized;
+	}
+
+	/**
+	 * Ключ корзинного виджета отклонён API — запоминаем (wc_esl_frame_mixed скрывается на чекауте,
+	 * см. Helpers\WidgetKey) и сообщаем скрипту чекаута (esl_widget_key_rejected), чтобы он один раз
+	 * обновил ставки и пункт пропал без перезагрузки страницы. Ответу на запрос с параметрами
+	 * посетителя не доверяем: отказ только запускает проверку сервером с ключом из настроек.
+	 *
+	 * @param array $out        ответ API на widget/client
+	 * @param array $query_data параметры запроса виджета
+	 * @return array
+	 */
+	private function checkWidgetKeyResponse( array $out, array $query_data ): array {
+		if ( ! WidgetKey::isFrameEnabled() ) {
+			return $out;
+		}
+		$widgetKey = WidgetKey::getKey();
+		if ( WidgetKey::isRejectResponse( $out ) ) {
+			$confirmed = WidgetKey::confirmRejected(
+				$widgetKey,
+				function ( $key ) {
+					return $this->ApiQuery( 'widget/client', array( 'key' => $key ) );
+				}
+			);
+			if ( $confirmed ) {
+				$out['esl_widget_key_rejected'] = true;
+			}
+		} elseif ( WidgetKey::isAcceptResponse( $out ) && WidgetKey::normalize( $query_data['key'] ?? '' ) === $widgetKey ) {
+			WidgetKey::markAccepted( $widgetKey );
+		}
+
+		return $out;
 	}
 
 	public function ApiQuery( string $method, array $data = [], string $raw = '', bool $cacheCalculation = true ) {

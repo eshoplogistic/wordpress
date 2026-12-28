@@ -3,6 +3,7 @@
 namespace eshoplogistic\WCEshopLogistic\Classes\Shipping\Methods;
 
 use eshoplogistic\WCEshopLogistic\Classes\Shipping\Base;
+use eshoplogistic\WCEshopLogistic\Helpers\WidgetKey;
 
 class FrameMixed extends Base
 {
@@ -30,5 +31,22 @@ class FrameMixed extends Base
 
 		$this->title                = $title;
 		$this->type                 = $type;
+	}
+
+	/**
+	 * Без рабочего ключа корзинного виджета (пустой или отклонён API) виджет не может посчитать
+	 * доставку и оформить заказ с этим методом нельзя — скрываем его, остальные доставки остаются.
+	 * См. Helpers\WidgetKey.
+	 *
+	 * @param array $package Shipping package.
+	 * @return bool
+	 */
+	public function is_available( $package )
+	{
+		if ( ! WidgetKey::isFrameAvailable() ) {
+			return false;
+		}
+
+		return parent::is_available( $package );
 	}
 }

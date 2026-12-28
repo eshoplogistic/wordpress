@@ -4,8 +4,10 @@ namespace eshoplogistic\WCEshopLogistic\Modules;
 
 use eshoplogistic\WCEshopLogistic\Classes\View;
 use eshoplogistic\WCEshopLogistic\Contracts\ModuleInterface;
+use eshoplogistic\WCEshopLogistic\Services\AutoExportService;
 use eshoplogistic\WCEshopLogistic\DB\OptionsRepository;
 use eshoplogistic\WCEshopLogistic\DB\PaymentGatewaysRepository;
+use eshoplogistic\WCEshopLogistic\Helpers\WidgetKey;
 
 if ( ! defined('ABSPATH') ) {
 	exit;
@@ -100,6 +102,16 @@ class OptionsPage implements ModuleInterface
 			'wc_esl_plugin_enable'     => $plugin_enable,
 			'wc_esl_plugin_enable_price_shipping' => $plugin_enable_price_shipping,
 			'wc_esl_plugin_enable_log' => $plugin_enable_log,
+			'wc_esl_uninstall_delete_data' => $this->option->getOption('wc_esl_shipping_uninstall_delete_data'),
+			'wc_esl_autoexport'        => array(
+				'enabled'      => AutoExportService::isEnabled(),
+				'statuses'     => AutoExportService::getTriggerStatuses(),
+				'carriers'     => AutoExportService::getAllowedCarriers(),
+				'only_paid'    => AutoExportService::isOnlyPaid(),
+				'delay'        => (int) $this->option->getOption('wc_esl_shipping_autoexport_delay'),
+				'error_status' => AutoExportService::getErrorStatus(),
+				'scheduler'    => AutoExportService::hasScheduler(),
+			),
 			'wc_esl_api_key'           => $api_key,
 			'wc_esl_api_key_wcart'           => $api_key_wcart,
 			'wc_esl_api_key_ya'           => $api_key_ya,
@@ -121,6 +133,34 @@ class OptionsPage implements ModuleInterface
 			'wc_esl_account_paid_days' => $this->option->getOption('wc_esl_shipping_account_paid_days'),
 			'wc_esl_account_paid_days_text' => $this->option->getOption('wc_esl_shipping_account_paid_days_text'),
 			'wc_esl_account_free_days' => $this->option->getOption('wc_esl_shipping_account_free_days'),
+			'wc_esl_widget_key_warning' => $this->getWidgetKeyWarning($frame_enable),
 		);
+	}
+
+	/**
+	 * Предупреждение о ключе корзинного виджета: пустой или отклонён API — в этом случае
+	 * «Калькулятор доставки ESL» не выводится при оформлении заказа (см. Helpers\WidgetKey).
+	 *
+	 * @param mixed $frame_enable
+	 * @return string
+	 */
+	private function getWidgetKeyWarning($frame_enable)
+	{
+		if (!$frame_enable) {
+			return '';
+		}
+		$key = WidgetKey::getKey();
+		if ($key === '') {
+			return __('Ключ виджета не указан. Корзинный виджет включён, но «Калькулятор доставки ESL» не выводится при оформлении заказа, пока ключ не будет заполнен (поле «Ключ корзинного виджета» или «Ключ виджета» ниже).', 'eshoplogisticru');
+		}
+		if (WidgetKey::isBlocked($key)) {
+			return sprintf(
+				/* translators: 1: masked widget key, 2: date and time of the API rejection */
+				__('API eShopLogistic не принял ключ виджета %1$s (%2$s): ключ неверный или не подходит для этого сайта. Пока ключ не исправлен, «Калькулятор доставки ESL» не выводится при оформлении заказа. Ключ виджета - в личном кабинете eShopLogistic.', 'eshoplogisticru'),
+				'***' . substr($key, -4),
+				wp_date('d.m.Y H:i', WidgetKey::rejectedAt($key))
+			);
+		}
+		return '';
 	}
 }

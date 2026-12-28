@@ -25,6 +25,13 @@ class OptionsRepository
 			'wc_esl_shipping_plugin_enable' => '1',
 			'wc_esl_shipping_plugin_enable_price_shipping' => '1',
 			'wc_esl_shipping_plugin_enable_log' => '0',
+			'wc_esl_shipping_uninstall_delete_data' => '0',
+			'wc_esl_shipping_autoexport_enabled' => '0',
+			'wc_esl_shipping_autoexport_statuses' => [],
+			'wc_esl_shipping_autoexport_carriers' => [],
+			'wc_esl_shipping_autoexport_only_paid' => '0',
+			'wc_esl_shipping_autoexport_delay' => '0',
+			'wc_esl_shipping_autoexport_error_status' => '',
 
 			'wc_esl_shipping_account_domain' => '',
 			'wc_esl_shipping_account_enable' => '0',
