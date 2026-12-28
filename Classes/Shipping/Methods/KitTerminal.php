@@ -5,6 +5,10 @@ namespace eshoplogistic\WCEshopLogistic\Classes\Shipping\Methods;
 use eshoplogistic\WCEshopLogistic\Classes\Shipping\Base;
 use eshoplogistic\WCEshopLogistic\DB\OptionsRepository;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 class KitTerminal extends Base
 {
 	/**

@@ -2,6 +2,10 @@
 
 namespace eshoplogistic\WCEshopLogistic\Helpers;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 class SenderCities
 {
     public static function sanitize($raw): array

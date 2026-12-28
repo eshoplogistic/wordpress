@@ -4,6 +4,10 @@ namespace eshoplogistic\WCEshopLogistic\Classes\Shipping\Methods;
 
 use eshoplogistic\WCEshopLogistic\Classes\Shipping\Base;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 class SberlogisticsTerminal extends Base
 {
 	/**

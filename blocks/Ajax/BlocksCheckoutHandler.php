@@ -17,6 +17,10 @@ use eshoplogistic\WCEshopLogistic\Helpers\EslLogger;
 use eshoplogistic\WCEshopLogistic\Helpers\SenderCities;
 use eshoplogistic\WCEshopLogistic\Services\SessionService;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 class BlocksCheckoutHandler {
 
 	/**

@@ -1210,7 +1210,11 @@ function eslRun() {
 
 		callbackChangeStatusSaveForm: function (response) {
 			let _self = this._self;
-			//PushEsl.addItem(response.status, response.msg);
+			if (response && response.msg) {
+				PushEsl.addItem(response.status || (response.success ? 'success' : 'error'), response.msg);
+			} else {
+				PushEsl.addItem('error', 'Нет ответа от сервера');
+			}
 			PreloaderEsl.hide(_self.statusWrapperSelector);
 		},
 

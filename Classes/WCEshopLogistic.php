@@ -9,6 +9,7 @@ use eshoplogistic\WCEshopLogistic\Cron\UnloadingCron;
 use eshoplogistic\WCEshopLogistic\Modules\Activator;
 use eshoplogistic\WCEshopLogistic\Modules\AdminDelivery;
 use eshoplogistic\WCEshopLogistic\Modules\AutoExport;
+use eshoplogistic\WCEshopLogistic\Modules\TrackingNumber;
 use eshoplogistic\WCEshopLogistic\Modules\AssetsLoader;
 use eshoplogistic\WCEshopLogistic\Modules\OptionsPage;
 use eshoplogistic\WCEshopLogistic\Modules\Cart;
@@ -78,6 +79,7 @@ final class WCEshopLogistic
         $this->initModule(Footer::class);
         $this->initModule(UnloadingOrder::class);
         $this->initModule(AutoExport::class);
+        $this->initModule(TrackingNumber::class);
         $this->initModule(AdminDelivery::class);
     }
 

@@ -2,6 +2,10 @@
 
 namespace eshoplogistic\WCEshopLogistic\Helpers;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 /** Выбранный ПВЗ, в отличие от расчёта тарифа data.terminal. */
 class SelectedTerminal
 {

@@ -4,9 +4,18 @@ namespace eshoplogistic\WCEshopLogistic\DB;
 
 use eshoplogistic\WCEshopLogistic\DB\Migrations\Migration;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 class Migrator
 {
     private $db;
+
+    /**
+     * @var string
+     */
+    private $collate = '';
 
     /**
      * @var Migration[]

@@ -5,6 +5,10 @@ namespace eshoplogistic\WCEshopLogistic\Classes\Shipping\Methods;
 use eshoplogistic\WCEshopLogistic\Classes\Shipping\Base;
 use eshoplogistic\WCEshopLogistic\Helpers\WidgetKey;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 class FrameMixed extends Base
 {
 	/**

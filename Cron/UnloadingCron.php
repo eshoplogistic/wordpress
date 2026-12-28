@@ -1,6 +1,7 @@
 <?php
 namespace eshoplogistic\WCEshopLogistic\Cron;
 
+use eshoplogistic\WCEshopLogistic\Classes\Plugin;
 use eshoplogistic\WCEshopLogistic\DB\OptionsRepository;
 use eshoplogistic\WCEshopLogistic\Helpers\EslLogger;
 use eshoplogistic\WCEshopLogistic\Modules\UnloadingOrder;
@@ -21,7 +22,10 @@ class UnloadingCron
 		$optionsRepository = new OptionsRepository();
 		$this->addForm = $optionsRepository->getOption('wc_esl_shipping_add_form');
 
-		if(isset($this->addForm['cronStatusEnable']) && $this->addForm['cronStatusEnable'] == 'true'){
+		// Плагин выключен в настройках - опрос статусов не планируется (раньше ходил в API и так).
+		$pluginEnabled = $optionsRepository->getOption('wc_esl_shipping_plugin_enable') === '1';
+
+		if($pluginEnabled && isset($this->addForm['cronStatusEnable']) && $this->addForm['cronStatusEnable'] == 'true'){
 			add_filter( 'cron_schedules', [$this, 'cron_esl_custom_min']);
 
 			if( ! wp_next_scheduled( 'esl_update_status_cron' ) )
@@ -35,6 +39,12 @@ class UnloadingCron
 	}
 
 	public function updateStatus(){
+
+		// Аккаунт заблокирован, нет ключа API и т.п. - в API не ходим (задание остаётся в расписании).
+		if (!(new Plugin())->isEnable()) {
+			EslLogger::debug('[ESL cron] опрос статусов пропущен: плагин неактивен');
+			return false;
+		}
 
 		$unloading = new UnloadingOrder();
 		//$wpStatuses = $unloading->getStatusWp();
@@ -63,6 +73,10 @@ class UnloadingCron
 					'name' => $item->get_method_title(),
 				);
 			}
+			// Заказ без способа доставки - опрашивать нечего.
+			if (empty($orderShipping['id']))
+				continue;
+
 			$checkDelivery = stripos($orderShipping['id'], WC_ESL_PREFIX);
 			if($checkDelivery === false)
 				continue;

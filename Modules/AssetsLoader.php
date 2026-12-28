@@ -189,6 +189,18 @@ class AssetsLoader implements ModuleInterface
 				$this->injectGlobals('wc_esl_checkout_frame_js_v2');
 			}
 
+			// Подсказки разработчику сайта в консоли браузера («ESL: ...»), если калькулятор
+			// не может запуститься - для блочного и классического оформления заказа.
+			if ($frameEnable) {
+				wp_enqueue_script(
+					'wc_esl_diag_js',
+					WC_ESL_PLUGIN_URL . 'assets/js/esl-diag.js',
+					[],
+					filemtime(WC_ESL_PLUGIN_DIR . 'assets/js/esl-diag.js'),
+					true
+				);
+			}
+
 		}
 
 		if(is_cart()) {
@@ -272,9 +284,6 @@ class AssetsLoader implements ModuleInterface
 		$config_script .= '    "eslLoaderUrl": ' . json_encode($eslLoaderUrl) . ',' . "\n";
 		$config_script .= '    "debugFrameEnable": ' . json_encode($frameEnable) . "\n";
 		$config_script .= '};' . "\n";
-		$config_script .= 'console.log("✓ wcEslBlockFrontend injected:", window.wcEslBlockFrontend);' . "\n";
-		$config_script .= 'console.log("  - checkoutFrameEnabled:", window.wcEslBlockFrontend.checkoutFrameEnabled);' . "\n";
-		$config_script .= 'console.log("  - widgetKey:", window.wcEslBlockFrontend.widgetKey);' . "\n";
 
 		// Добавляем inline скрипт ПЕРЕД загрузкой block-frontend.js
 		wp_add_inline_script('wc_esl_block_frontend_js', $config_script, 'before');

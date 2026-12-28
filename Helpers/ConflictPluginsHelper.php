@@ -2,6 +2,10 @@
 
 namespace eshoplogistic\WCEshopLogistic\Helpers;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 class ConflictPluginsHelper
 {
     private $modulesConflict = [

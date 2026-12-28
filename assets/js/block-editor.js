@@ -20,7 +20,6 @@
 
     // Предотвращение множественной инициализации
     if (window.wcEslBlockEditorInitialized) {
-        console.log('eShopLogistic: Block editor already initialized, skipping...');
         return;
     }
 
@@ -35,7 +34,6 @@
     function registerEslBlock(name, config) {
         try {
             registerBlockType(name, config);
-            console.log('✓ Registered block: ' + name);
             return true;
         } catch (error) {
             console.error('Failed to register block: ' + name, error);
@@ -55,7 +53,6 @@
     function initializeBlocks() {
         window.wcEslBlockEditorInitialized = true;
         
-        console.log('eShopLogistic: Initializing block editor...');
         
         var blockCount = 0;
         var ESL_CHECKOUT_BLOCK = 'eshoplogisticru/checkout-shipping';
@@ -225,13 +222,11 @@
         });
 
         // Логирование результатов
-        console.log('%c✅ eShopLogistic: ' + blockCount + ' blocks registered successfully', 'color: #10a810; font-weight: bold; font-size: 14px;');
 
         // Разрешаем вставку ESL checkout-блока ВНУТРЬ WooCommerce Checkout блока.
         registerCheckoutInnerBlockSupport(ESL_CHECKOUT_BLOCK);
         
         if (blockCount === blocks.length) {
-            console.log('%cAll ' + blockCount + ' blocks are ready for use. They are fully interactive, can be selected, moved, and deleted.', 'color: #0073aa;');
         } else {
             console.warn('%c⚠️ Expected ' + blocks.length + ' blocks but registered only ' + blockCount, 'color: #ff9800;');
         }
@@ -261,7 +256,6 @@
                     }
                 });
 
-                console.log('eShopLogistic: Registered checkout inner-block support for ' + blockName);
                 return;
             }
 

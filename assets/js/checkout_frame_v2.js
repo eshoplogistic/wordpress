@@ -696,13 +696,13 @@ function isNumeric(value) {
 
             if (!current_payment) {
                 check = false
-                console.log('Ошибка поиска payment_method')
+                console.warn('Ошибка поиска payment_method')
             } else {
                 this.current.payment_id = current_payment.value
             }
             if (!document.getElementById(this.items.esldata_payments_id)){
                 check = false
-                console.log('Ошибка поиска widgetPaymentEsl')
+                console.warn('Ошибка поиска widgetPaymentEsl')
             }
 
 
@@ -722,7 +722,7 @@ function isNumeric(value) {
             const billingCityFieldsEl = document.getElementById('eslBillingCityFields')
             const shippingCityFieldsEl = document.getElementById('eslShippingCityFields')
             if (!billingCityFieldsEl || !shippingCityFieldsEl) {
-                console.log('Ошибка поиска eslBillingCityFields/eslShippingCityFields')
+                console.warn('Ошибка поиска eslBillingCityFields/eslShippingCityFields')
                 return false
             }
 
@@ -786,7 +786,6 @@ function isNumeric(value) {
             let currentShippingMethod = shippingFieldName();
             let shippingMethodIsEshop = shippingMethodIsEshopFunc(currentShippingMethod);
             if (!this.check() || !shippingMethodIsEshop) {
-                console.log('ESL: Ошибка проверки элементов')
                 document.body.classList.add('loaded_hiding')
                 document.body.classList.remove("load")
                 changeVisibleElements()
@@ -803,7 +802,6 @@ function isNumeric(value) {
             }
 
             window.wcEslSenderCities.init(widget, () => this.run('from'));
-            console.log(this.widget_city)
             if (reload.length !== 0 && window.widgetInit) {
                 switch (reload) {
                     case 'offers':
@@ -822,7 +820,6 @@ function isNumeric(value) {
                         settlement = this.widget_city
 
                 }
-                console.log('reload')
                 document.body.classList.add('load')
                 document.body.classList.remove("loaded_hiding")
                 widget.dispatchEvent(new CustomEvent('eShopLogisticWidgetCart:updateParamsRequest', {
@@ -832,7 +829,6 @@ function isNumeric(value) {
                     }
                 }))
             } else {
-                console.log('load')
                 widget.addEventListener('eShopLogisticWidgetCart:onLoadApp', (event) => {
                     document.body.classList.add('load')
                     document.body.classList.remove("loaded_hiding")
@@ -856,7 +852,7 @@ function isNumeric(value) {
             if (!serviceData) {
                 // Тариф для этого типа доставки ещё не посчитан (например, курьер ждёт адрес) —
                 // виджет повторно вызовет onSelectedService, когда данные будут готовы.
-                console.log('ESL: нет данных тарифа для "' + response.typeDelivery + '", выбор пропущен')
+                console.warn('ESL: нет данных тарифа для "' + response.typeDelivery + '", выбор пропущен')
                 return
             }
 
@@ -935,7 +931,7 @@ function isNumeric(value) {
             })
         },
         error: function (response) {
-            console.log('Ошибка виджета, включен дефолтный режим доставки', response)
+            console.warn('Ошибка виджета, включен дефолтный режим доставки', response)
         },
     }
 
@@ -996,12 +992,10 @@ function isNumeric(value) {
         }
 
         root.addEventListener('eShopLogisticWidgetCart:onBalloonOpen', (event) => {
-            console.log('onBalloonOpen', event.detail);
             hashSelectService = objectHash.sha1(event.detail);
         });
 
         root.addEventListener('eShopLogisticWidgetCart:onSelectedService', (event) => {
-            console.log('onSelectedService', event.detail);
             const hash = objectHash.sha1(event.detail);
             
             handleServiceChange(event.detail, true);
@@ -1049,21 +1043,18 @@ function isNumeric(value) {
         }
 
         root.addEventListener('eShopLogisticWidgetCart:onAllServicesLoaded', (event) => {
-            console.log('onAllServicesLoaded', event.detail);
             handleServicesLoadedState(event.detail, false);
         });
 
         root.addEventListener('eShopLogisticWidgetCart:onNotAvailableServices', (event) => {
-            console.log('onNotAvailableServices', event);
             handleServicesLoadedState([], true);
         });
 
         root.addEventListener('eShopLogisticWidgetCart:onSelectTypeDelivery', (event) => {
-            console.log('onSelectTypeDelivery', event.detail);
         });
 
         root.addEventListener('eShopLogisticWidgetCart:onInvalidSettlementCode', () => {
-            console.log('Ошибка: неверный код населённого пункта');
+            console.warn('Ошибка: неверный код населённого пункта');
             errorCity++;
             if (errorCity < 2) {
                 esl.sleep(2000).then(() => esl.run('city'));
@@ -1072,22 +1063,22 @@ function isNumeric(value) {
         });
 
         root.addEventListener('eShopLogisticWidgetCart:onInvalidName', () => {
-            console.log('Ошибка: неверное название города');
+            console.warn('Ошибка: неверное название города');
             errorGetMessage('Неверное название города');
         });
 
         root.addEventListener('eShopLogisticWidgetCart:onInvalidServices', () => {
-            console.log('Ошибка: неверный массив служб');
+            console.warn('Ошибка: неверный массив служб');
             errorGetMessage('Невозможна доставка по указанному адресу');
         });
 
         root.addEventListener('eShopLogisticWidgetCart:onInvalidPayment', () => {
-            console.log('Ошибка: не передана оплата');
+            console.warn('Ошибка: не передана оплата');
             errorGetMessage('Не найден способ оплаты');
         });
 
         root.addEventListener('eShopLogisticWidgetCart:onInvalidOffers', () => {
-            console.log('Ошибка: не передан заказ');
+            console.warn('Ошибка: не передан заказ');
             errorGetMessage('Не найден заказ');
         });
     });

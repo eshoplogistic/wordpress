@@ -2,6 +2,10 @@
 
 namespace eshoplogistic\WCEshopLogistic\Helpers;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 /** Общая проверка габаритов объединённого места в форме и на сервере. */
 class PlaceDimensions
 {

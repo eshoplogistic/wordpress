@@ -307,6 +307,17 @@ class UnloadingOrder implements ModuleInterface
             )]]);
         }
 
+        // Ответ ТК сохраняется в мету строки доставки. Если строки нет (удалена, чужой/неверный ID),
+        // заказ у ТК создался бы, а отметка о выгрузке - нет (менеджер выгрузил бы его повторно).
+        // Проверяем до create, чтобы заказ у ТК вообще не создавался.
+        if (class_exists('WC_Order_Factory')) {
+            $shippingItem = \WC_Order_Factory::get_order_item((int) ($data['order_shipping_id'] ?? 0));
+            if (!$shippingItem || !($shippingItem instanceof \WC_Order_Item_Shipping)
+                || (!empty($data['order_id']) && (int) $shippingItem->get_order_id() !== (int) $data['order_id'])) {
+                return new ErrorResponse(['errors' => ['request' => __('Не найдена строка доставки заказа - обновите страницу заказа и повторите выгрузку.', 'eshoplogisticru')]]);
+            }
+        }
+
         // Без ключа API в API не обращаемся (как в модуле Битрикса 4.1.17): раньше запрос уходил с пустым
         // ключом - проверка в defaultFieldApiCreate() вида !isset($apiKey) && !$apiKey не срабатывала.
         // Проверка здесь, а не в сборке: сборку без ключа используют тесты репозитория (tests/*.php).
@@ -370,6 +381,16 @@ class UnloadingOrder implements ModuleInterface
                 'response' => $result->data(),
             ));
             return new ErrorResponse(['errors' => ['request' => __('СДЭК не вернул номер заявки. Заявка могла создаться - проверьте личный кабинет СДЭК перед повторной выгрузкой.', 'eshoplogisticru')]]);
+        }
+        // Остальные ТК: ответ API при создании всегда содержит order.id, без него выгрузка не
+        // считается сделанной (как автовыгрузка Битрикса 4.1.34, NO_ORDER_ID). В заказ не пишем.
+        if ((string) ($shippingMethods['answer']['order']['id'] ?? '') === '') {
+            EslLogger::info('[ESL params_delivery_init] create без order.id', array(
+                'source' => 'esl-error-load-unloading',
+                'service' => $deliveryId,
+                'response' => $result->data(),
+            ));
+            return new ErrorResponse(['errors' => ['request' => __('Служба доставки ответила, что заказ принят, но не вернула его номер - выгрузка не сохранена. Перед повторной выгрузкой проверьте, не появился ли заказ в личном кабинете ТК, чтобы не создать дубль.', 'eshoplogisticru')]]);
         }
 
         // Сразу после успешной выгрузки — попытка немедленно сменить статус заказа
@@ -978,7 +999,7 @@ class UnloadingOrder implements ModuleInterface
         // настройках (см. views/settings.php::$carrierTabs) и не отправляется.
         $senderCompany = $exportFormSettings['sender-company-' . $deliveryId] ?? '';
         // Для ПЭК реквизиты организации передаются через sender.requisites.
-        if (!in_array($deliveryId, array('fivepost', 'yandex', 'pecom'), true) && $senderCompany !== '') {
+        if (!in_array($deliveryId, array('sdek', 'fivepost', 'yandex', 'pecom'), true) && $senderCompany !== '') {
             $defaultFields['sender']['company'] = $senderCompany;
         }
 
@@ -1345,7 +1366,12 @@ class UnloadingOrder implements ModuleInterface
         $optionsRepository = new OptionsRepository();
         $apiKey = $optionsRepository->getOption('wc_esl_shipping_api_key');
 
-        $carrierOrderId = $this->resolveCarrierOrderId($orderId);
+        // Печатные формы есть только у заказа, выгруженного в ТК (как PRINT_NOT_UNLOADED в Битриксе):
+        // раньше в API уходил номер заказа сайта, которого у ТК нет.
+        $carrierOrderId = $this->getCarrierOrderId($orderId);
+        if ($carrierOrderId === null || (string) $carrierOrderId === '') {
+            return array('success' => false, 'message' => __('Заказ ещё не выгружен в ТК - печатные формы недоступны.', 'eshoplogisticru'));
+        }
 
         $data = array(
             'key' => $apiKey,
@@ -1429,8 +1455,10 @@ class UnloadingOrder implements ModuleInterface
             }
 
             $settingsStatus = $optionsRepository->getOption('wc_esl_shipping_plugin_status_form');
+            // Статус ТК может быть сохранён с пустым списком сопоставления - тогда ниже сообщение
+            // «не настроено сопоставление», а не PHP-warning.
             if (isset($id['state']['status']['code']) && isset($settingsStatus[$id['state']['status']['code']])) {
-                $resultNameStatus = $settingsStatus[$id['state']['status']['code']][0]['name'];
+                $resultNameStatus = (string) ($settingsStatus[$id['state']['status']['code']][0]['name'] ?? '');
             }
         }
 

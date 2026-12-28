@@ -4,7 +4,7 @@ Tags: shipping,eshoplogistic,delivery,woocommerce
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.2.15
+Stable tag: 3.2.17
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -94,6 +94,23 @@ This plugin connects to the eShopLogistic service to calculate shipping costs an
 5. **Google Fonts** (`fonts.googleapis.com`) — the same widget UI loads the "Roboto" web font (SIL Open Font License) from Google Fonts for its own styling. See [Google Fonts FAQ](https://developers.google.com/fonts/faq) and [Google Privacy Policy](https://policies.google.com/privacy).
 
 == Changelog ==
+
+= 3.2.17 =
+* Order auto-export: orders are exported to the carrier automatically on selected order statuses (carriers, paid-only, delay and error status settings), with the auto-export state, log and a "Retry" button in the order screen.
+* Order export: the export form fields are now validated before sending; manual and automatic export use the same form data.
+* Order export: an order that is already exported is not sent again; a carrier response without an order number is shown as an error for all carriers; the order is not sent if its shipping line is missing.
+* Order export: CDEK no longer receives the sender company name; API error texts are shown to the manager instead of a generic message.
+* Print forms are only requested for orders exported to the carrier.
+* Tracking number: when the carrier returns a tracking number, it is saved to the order, added as an order note, and shown to the customer on the order page and in order emails (filter wc_esl_show_tracking_to_customer).
+* Checkout: the delivery price selected in the cart widget is verified on the server; the sender city of the shipping method is passed to the rate calculation; "Free" is no longer shown before a delivery service is selected.
+* Checkout: a warning is shown in settings and the widget delivery is hidden when the widget key is empty or rejected by the API; the receiver city and FIAS code are taken from the delivery calculation.
+* Checkout: clicking the "City" field label in the block checkout opens the city selection.
+* Checkout: developer hints in the browser console ("ESL: ...") explain why the delivery widget did not start: missing block or fields on the page, a widget key rejected for the domain, the widget script blocked, or no requests to the plugin.
+* Status polling is not scheduled while the plugin is disabled; fixed PHP warnings in status polling and status mapping.
+* Saving the status mapping now shows a confirmation message.
+* Added an option to delete plugin data when the plugin is deleted; plugin cron tasks are removed on deactivation and deletion.
+* Removed the obsolete GTD shipping methods, debug console output, and added direct access protection to all PHP files.
+* Tested up to WooCommerce 11.0.
 
 = 3.2.15 =
 * Order export: added and updated sender/recipient fields for DPD, PEC, Delovye Linii, Baikal Service (including recipient KPP), Magnit and Russian Post.

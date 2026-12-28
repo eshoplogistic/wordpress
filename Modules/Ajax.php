@@ -1348,6 +1348,16 @@ class Ajax implements ModuleInterface
 				$this->iteratorError($error['data']['errors']);
 				$error = $this->errorString;
 			}
+			// Исключение/сообщение API (ExceptionResponse, data.messages) - менеджеру нужен текст, а не массив.
+			if (is_array($error)) {
+				$text = $error['data']['exception'] ?? ($error['data']['messages'] ?? ($error['message'] ?? ''));
+				if (is_array($text)) {
+					$this->errorString = '';
+					$this->iteratorError($text);
+					$text = $this->errorString;
+				}
+				$error = is_string($text) ? trim($text) : '';
+			}
 			if (!$error)
 				$error = 'Ошибка при выгрузке заказа';
 
@@ -1467,7 +1477,8 @@ class Ajax implements ModuleInterface
 
 		wp_send_json([
 			'success' => true,
-			'msg' => esc_html__("Заказ создан", 'eshoplogisticru')
+			'status' => 'success',
+			'msg' => esc_html__("Сопоставление статусов сохранено", 'eshoplogisticru')
 		]);
 	}
 
@@ -1553,7 +1564,7 @@ class Ajax implements ModuleInterface
 		wp_send_json([
 			'success' => (bool) $urlPrint,
 			'data' => $html,
-			'msg' => $urlPrint ? '' : esc_html__('Печатная форма не получена', 'eshoplogisticru')
+			'msg' => $urlPrint ? '' : (!empty($result['message']) ? esc_html($result['message']) : esc_html__('Печатная форма не получена', 'eshoplogisticru'))
 		]);
 	}
 

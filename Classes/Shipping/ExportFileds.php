@@ -7,6 +7,10 @@ use eshoplogistic\WCEshopLogistic\Api\EshopLogisticApi;
 use eshoplogistic\WCEshopLogistic\DB\OptionsRepository;
 use eshoplogistic\WCEshopLogistic\Http\WpHttpClient;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 class ExportFileds {
 
 	public const DPD_PRODUCE_TIMES = array(

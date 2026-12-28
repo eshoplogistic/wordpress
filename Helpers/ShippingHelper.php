@@ -5,6 +5,10 @@ namespace eshoplogistic\WCEshopLogistic\Helpers;
 use Automattic\WooCommerce\Utilities\OrderUtil;
 use eshoplogistic\WCEshopLogistic\DB\OptionsRepository;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 class ShippingHelper
 {
 	public $adressRequired = array(

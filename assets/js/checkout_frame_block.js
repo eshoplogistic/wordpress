@@ -775,21 +775,18 @@
      * shipping_city/billing_city и widgetCityEsl.
      */
     function autoConfirmPrefilledCity(query, country) {
-        console.log('eShopLogistic: [auto-confirm] starting for prefilled city', query, country);
 
         const cityInput = document.getElementById('widgetCityEsl');
         if (cityInput && cityInput.value) {
             try {
                 const parsed = JSON.parse(cityInput.value);
                 if (parsed && parsed.fias && (parsed.city === query || parsed.name === query)) {
-                    console.log('eShopLogistic: [auto-confirm] already resolved, skipping', parsed);
                     return;
                 }
             } catch (e) {}
         }
 
         searchCity(query, (items) => {
-            console.log('eShopLogistic: [auto-confirm] searchCity results', items);
 
             if (!items || items.length === 0) {
                 console.warn('eShopLogistic: [auto-confirm] no search results for', query);
@@ -814,7 +811,6 @@
                 return;
             }
 
-            console.log('eShopLogistic: [auto-confirm] resolved cityData, sending update', cityData);
 
             setCheckoutAddressValues(cityData);
             updateWidgetCityData(cityData);
@@ -823,7 +819,6 @@
 
             requestShippingAddressUpdate(cityData)
                 .then((response) => {
-                    console.log('eShopLogistic: [auto-confirm] requestShippingAddressUpdate response', response);
 
                     if (!response || response.success !== true) {
                         throw new Error('updateShippingAddress failed');
@@ -836,7 +831,6 @@
                     }
 
                     refreshCheckoutAfterShippingUpdate();
-                    console.log('eShopLogistic: [auto-confirm] refreshCheckoutAfterShippingUpdate triggered');
                     document.dispatchEvent(new CustomEvent('wc-esl-city-changed', { detail: cityData }));
                 })
                 .catch((error) => {
@@ -850,7 +844,6 @@
 
     function scheduleInitialCityAutoConfirm() {
         if (initialCityAutoConfirmScheduled) {
-            console.log('eShopLogistic: [auto-confirm] already scheduled, skipping');
             return;
         }
         initialCityAutoConfirmScheduled = true;
@@ -860,7 +853,6 @@
             attempts += 1;
 
             const prefilled = getPrefilledShippingCityQuery();
-            console.log('eShopLogistic: [auto-confirm] poll attempt', attempts, prefilled);
 
             if (prefilled && prefilled.city.length >= 3) {
                 clearInterval(interval);
@@ -1430,6 +1422,14 @@
             // и мигнуть кареткой перед открытием модалки.
             inputEl.addEventListener('mousedown', triggerModal);
             button.addEventListener('click', triggerModal);
+
+            // В блочной вёрстке подпись поля («Населённый пункт») лежит поверх пустого
+            // input и перехватывает клик — открываем выбор города и по ней.
+            const labelEl = inputEl.id ? document.querySelector('label[for="' + inputEl.id + '"]') : null;
+            if (labelEl && !labelEl.hasAttribute('data-esl-city-modal')) {
+                labelEl.setAttribute('data-esl-city-modal', mode);
+                labelEl.addEventListener('mousedown', triggerModal);
+            }
         };
 
         attachOverlayButton(getCheckoutBillingCityElement(), 'billing');
@@ -1706,7 +1706,6 @@
         .then(response => response.json())
         .then(data => {
             if (data.success) {
-                console.log('eShopLogistic: Shipping updated successfully', data);
             }
             
             refreshCheckoutAfterShippingUpdate();
@@ -2464,7 +2463,7 @@
                 // Тариф для этого типа доставки ещё не посчитан (например, курьер ждёт
                 // ввода адреса) — не сохраняем это как выбор, иначе в сессию уйдёт
                 // подтверждённая ставка с ценой 0, которая переживёт перезагрузку страницы.
-                console.log('ESL: нет данных тарифа для "' + (deliveryData?.typeDelivery || '') + '", выбор пропущен');
+                console.warn('ESL: нет данных тарифа для "' + (deliveryData?.typeDelivery || '') + '", выбор пропущен');
                 return;
             }
 
@@ -3015,7 +3014,6 @@
                     } catch (ex) {}
                 }
 
-                console.log(shippingCityData);
 
                 var billingUpdatePromise;
                 if (useShippingAsBilling) {
