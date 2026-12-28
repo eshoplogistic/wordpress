@@ -103,6 +103,7 @@ This plugin connects to the eShopLogistic service to calculate shipping costs an
 * Print forms are only requested for orders exported to the carrier.
 * Tracking number: when the carrier returns a tracking number, it is saved to the order, added as an order note, and shown to the customer on the order page and in order emails (filter wc_esl_show_tracking_to_customer).
 * Checkout: the delivery price selected in the cart widget is verified on the server; the sender city of the shipping method is passed to the rate calculation; "Free" is no longer shown before a delivery service is selected.
+* Checkout: the street / building / room fields are saved to the order meta, so with HPOS they are stored in the orders tables; values of earlier orders are copied there once, in the background.
 * Checkout: a warning is shown in settings and the widget delivery is hidden when the widget key is empty or rejected by the API; the receiver city and FIAS code are taken from the delivery calculation.
 * Checkout: clicking the "City" field label in the block checkout opens the city selection.
 * Checkout: developer hints in the browser console ("ESL: ...") explain why the delivery widget did not start: missing block or fields on the page, a widget key rejected for the domain, the widget script blocked, or no requests to the plugin.

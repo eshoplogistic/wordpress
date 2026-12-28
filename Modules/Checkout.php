@@ -23,11 +23,18 @@ class Checkout implements ModuleInterface
 	    add_action('woocommerce_review_order_before_payment', [$this, 'injectShippingFormFields']);
 	    add_action('cfw_checkout_after_shipping_methods', [$this, 'injectShippingFormFields']);
 	    add_action('woocommerce_after_shipping_rate', [$this, 'buttonTerminal'], 10, 2);
-        add_action('woocommerce_checkout_update_order_meta',[$this, 'addSaveField'], 25);
+        // До сохранения заказа: мета пишется вместе с заказом и при HPOS попадает в wp_wc_orders_meta.
+        add_action('woocommerce_checkout_create_order',[$this, 'addSaveField'], 25);
     }
 
 
-    function addSaveField( $order_id ){
+    function addSaveField( $order ){
+        if ( ! $order instanceof \WC_Order ) {
+            $order = wc_get_order( $order );
+        }
+        if ( ! $order ) {
+            return;
+        }
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce checkout flow validates nonce before order meta hooks.
         $posted = wp_unslash( $_POST );
         $fields = array(
@@ -41,7 +48,7 @@ class Checkout implements ModuleInterface
 
         foreach ( $fields as $field ) {
             if ( ! empty( $posted[ $field ] ) ) {
-                update_post_meta( $order_id, $field, sanitize_text_field( $posted[ $field ] ) );
+                $order->update_meta_data( $field, sanitize_text_field( $posted[ $field ] ) );
             }
         }
 

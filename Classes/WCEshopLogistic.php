@@ -7,6 +7,7 @@ use eshoplogistic\WCEshopLogistic\Cron\CronUnloading;
 use eshoplogistic\WCEshopLogistic\Cron\SettingsCron;
 use eshoplogistic\WCEshopLogistic\Cron\UnloadingCron;
 use eshoplogistic\WCEshopLogistic\Modules\Activator;
+use eshoplogistic\WCEshopLogistic\Modules\AddressMetaMigration;
 use eshoplogistic\WCEshopLogistic\Modules\AdminDelivery;
 use eshoplogistic\WCEshopLogistic\Modules\AutoExport;
 use eshoplogistic\WCEshopLogistic\Modules\TrackingNumber;
@@ -65,6 +66,7 @@ final class WCEshopLogistic
         $this->initModule(BlocksShippingRates::class);
         $this->initModule(AssetsLoader::class);
         $this->initModule(GutenbergBlock::class);
+        $this->initModule(AddressMetaMigration::class);
 
         if(!$plugin->isEnable()) return;
 

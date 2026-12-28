@@ -175,17 +175,17 @@ class ExportDataBuilder {
 
 		$addFieldSaved = $optionsRepository->getOption( 'wc_esl_shipping_add_field_form' );
 
-		$street   = get_post_meta( $order->get_id(), 'esl_billing_field_street', true );
-		$building = get_post_meta( $order->get_id(), 'esl_billing_field_building', true );
-		$room     = get_post_meta( $order->get_id(), 'esl_billing_field_room', true );
+		$street   = OrderAddressMeta::get( $order, 'esl_billing_field_street' );
+		$building = OrderAddressMeta::get( $order, 'esl_billing_field_building' );
+		$room     = OrderAddressMeta::get( $order, 'esl_billing_field_room' );
 		if ( ! $street ) {
-			$street = get_post_meta( $order->get_id(), 'esl_shipping_field_street', true );
+			$street = OrderAddressMeta::get( $order, 'esl_shipping_field_street' );
 		}
 		if ( ! $building ) {
-			$building = get_post_meta( $order->get_id(), 'esl_shipping_field_building', true );
+			$building = OrderAddressMeta::get( $order, 'esl_shipping_field_building' );
 		}
 		if ( ! $room ) {
-			$room = get_post_meta( $order->get_id(), 'esl_shipping_field_room', true );
+			$room = OrderAddressMeta::get( $order, 'esl_shipping_field_room' );
 		}
 
 		// Перерасчёт меняет адрес доставки. Старые поля оформления заказа могут относиться
