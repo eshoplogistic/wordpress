@@ -26,8 +26,8 @@ msgstr ""
 
 #. Description of the plugin
 #: wc-eshop-logistic.php
-msgid "Integration with eShopLogistic service for shipping calculation with multiple carriers: CDEK, DPD, Boxberry, IML, Post Russia, Delovye Linii, PEC, Dostavista, GTD, Baikal Service and others. Calculates delivery cost and time in cart and product card."
-msgstr ""
+msgid "Delivery services integration: CDEK, Yandex Delivery, 5Post, Russian Post, DPD, Delovye Linii, Baikal Service, PEC and others."
+msgstr "Интеграция служб доставки: СДЭК, Яндекс Доставка, 5Post, Почта, DPD, Деловые Линии, Байкал, ПЭК и др."
 
 #. Author of the plugin
 #: wc-eshop-logistic.php

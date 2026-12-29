@@ -11,7 +11,7 @@
  * @wordpress-plugin
  * Plugin Name:       eShopLogistic Shipping Calculator
  * Plugin URI:        https://wp.eshoplogistic.ru/
- * Description:       Integration with eShopLogistic service for shipping calculation with multiple carriers: CDEK, DPD, IML, Post Russia, Delovye Linii, PEC, Dostavista, Baikal Service and others. Calculates delivery cost and time in cart and product card.
+ * Description:       Delivery services integration: CDEK, Yandex Delivery, 5Post, Russian Post, DPD, Delovye Linii, Baikal Service, PEC and others.
  * Version:           3.2.25
  * Author:            eShopLogistic
  * Author URI:        https://eshoplogistic.ru/
