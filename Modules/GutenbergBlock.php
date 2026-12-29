@@ -219,6 +219,11 @@ class GutenbergBlock implements ModuleInterface
 
             $citySelectModal = isset($addOption['citySelectModal']) && $addOption['citySelectModal'] === 'true';
 
+            // Подсказка для выбора города из настроек (как в классическом чекауте, Modules\Checkout)
+            $citiesTips = isset($addOption['citiesTips']) && $addOption['citiesTips']
+                ? $addOption['citiesTips']
+                : __('Укажите город для расчета доставки', 'eshoplogisticru');
+
             // Запускаем буферизацию вывода
             ob_start();
             ?>
@@ -237,7 +242,7 @@ class GutenbergBlock implements ModuleInterface
                 </div>
                 <div id="tips-city-container" style="display: none;">
                     <i class="ico">☓</i>
-                    <?php echo esc_html__('Укажите город для расчета доставки', 'eshoplogisticru'); ?>
+                    <?php echo esc_html($citiesTips); ?>
                 </div>
 
                 <div id="wc-esl-terminals-wrap-button-shipping" class="wc-esl-terminals__container wc-esl-terminals__frame">

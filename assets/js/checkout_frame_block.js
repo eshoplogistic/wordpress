@@ -297,7 +297,10 @@
         }
 
         if (showTip) {
-            tips.innerHTML = '<i class="ico">☓</i>Для расчёта доставки выберите населённый пункт';
+            // Текст - из настройки «Подсказка для выбора города» (citiesTips), вставляется как текст, не HTML
+            const tipText = (config && config.citiesTips) ? String(config.citiesTips) : 'Для расчёта доставки выберите населённый пункт';
+            tips.innerHTML = '<i class="ico">☓</i>';
+            tips.appendChild(document.createTextNode(tipText));
             tips.style.display = 'block';
         } else {
             tips.style.display = 'none';
@@ -1241,6 +1244,16 @@
             hideCityTips();
             suppressAutocompleteUntil = Date.now() + 1500;
 
+            // Подсказку выбирают mousedown с preventDefault, поэтому фокус остаётся в поле города.
+            // Если его не снять сейчас, WC Blocks применит поле при следующем клике покупателя
+            // (blur -> update-customer -> перерисовка блока доставки), и этот клик теряется:
+            // например, не выбирается тариф. confirmCityIfUnresolved на этот blur не сработает -
+            // его гасит suppressAutocompleteUntil.
+            const selectedCityInput = selectionMode === 'billing' ? getCheckoutBillingCityElement() : getCheckoutCityElement();
+            if (selectedCityInput && document.activeElement === selectedCityInput) {
+                selectedCityInput.blur();
+            }
+
             // Сбрасываем кешированные терминалы немедленно, чтобы следующее открытие
             // модалки не показало пункты выдачи старого города.
             const terminalsInput = document.getElementById('wcEslTerminals');
@@ -2128,7 +2141,12 @@
 
             // Город, оплата, товары и город отправителя те же, и расчёт по ним уже дал службы -
             // виджет и так показывает актуальный список, повторный полный расчёт не нужен.
-            const paramsKey = JSON.stringify({ settlement, requestParams });
+            // Один и тот же НП приходит в двух видах (ответ поиска города при загрузке страницы и
+            // данные выбранной подсказки): сравниваем по коду ФИАС, иначе одинаковый город считается
+            // изменившимся - параметры встают в очередь, результат расчёта отбрасывается как
+            // устаревший и виджет пересчитывает все службы ещё раз. Виджету уходит settlement как есть.
+            const settlementKey = settlement && settlement.fias ? { fias: String(settlement.fias) } : settlement;
+            const paramsKey = JSON.stringify({ settlement: settlementKey, requestParams });
             if (onlyIfChanged && paramsKey === lastParamsKey && lastParamsServicesOk) {
                 return;
             }

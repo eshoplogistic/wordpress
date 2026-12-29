@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Поля адреса чекаута (улица / дом / квартира) в мете заказа.
  *
- * До 3.2.17 поля писались через update_post_meta(): при HPOS они попадали в wp_postmeta
+ * До 3.2.25 поля писались через update_post_meta(): при HPOS они попадали в wp_postmeta
  * записи-заглушки заказа, а не в wp_wc_orders_meta. Теперь пишутся через объект заказа,
  * читаются из меты заказа с запасным чтением из wp_postmeta, а старые значения
  * однократно переносятся в wp_wc_orders_meta (migrateLegacyBatch()).
@@ -42,7 +42,7 @@ class OrderAddressMeta {
 	public static function get( $order, $key ) {
 		$value = $order->get_meta( $key, true );
 		if ( ( '' === $value || null === $value ) && self::hposEnabled() ) {
-			// Заказ создан при HPOS до 3.2.17 и ещё не перенесён.
+			// Заказ создан при HPOS до 3.2.25 и ещё не перенесён.
 			$value = get_post_meta( $order->get_id(), $key, true );
 		}
 

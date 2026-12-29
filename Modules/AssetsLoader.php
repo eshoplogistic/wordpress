@@ -244,6 +244,8 @@ class AssetsLoader implements ModuleInterface
 		$shippingCityField = !empty($addForm['shippingCity']) ? $addForm['shippingCity'] : 'shipping_city';
 		$offAddressCheckEnabled = isset($addForm['offAddressCheck']) && $addForm['offAddressCheck'] === 'true';
 		$citySelectModalEnabled = isset($addForm['citySelectModal']) && $addForm['citySelectModal'] === 'true';
+		// Настройка «Подсказка для выбора города»: пусто - скрипт чекаута показывает свой текст по умолчанию
+		$citiesTips = ! empty($addForm['citiesTips']) ? (string) $addForm['citiesTips'] : '';
 
 		$eslLoaderUrl = '';
 		if (!empty($addForm['eslLoader'])) {
@@ -285,6 +287,7 @@ class AssetsLoader implements ModuleInterface
 		$config_script .= '    "offAddressCheck": ' . json_encode($offAddressCheckEnabled) . ',' . "\n";
 		$config_script .= '    "citySelectModal": ' . json_encode($citySelectModalEnabled) . ',' . "\n";
 		$config_script .= '    "eslLoaderUrl": ' . json_encode($eslLoaderUrl) . ',' . "\n";
+		$config_script .= '    "citiesTips": ' . wp_json_encode($citiesTips, JSON_HEX_TAG | JSON_HEX_AMP) . ',' . "\n";
 		$config_script .= '    "debugFrameEnable": ' . json_encode($frameEnable) . "\n";
 		$config_script .= '};' . "\n";
 

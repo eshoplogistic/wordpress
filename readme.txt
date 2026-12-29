@@ -4,7 +4,7 @@ Tags: shipping,eshoplogistic,delivery,woocommerce
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.2.17
+Stable tag: 3.2.25
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -95,7 +95,7 @@ This plugin connects to the eShopLogistic service to calculate shipping costs an
 
 == Changelog ==
 
-= 3.2.17 =
+= 3.2.25 =
 * Order auto-export: orders are exported to the carrier automatically on selected order statuses (carriers, paid-only, delay and error status settings), with the auto-export state, log and a "Retry" button in the order screen.
 * Order export: the export form fields are now validated before sending; manual and automatic export use the same form data.
 * Order export: an order that is already exported is not sent again; a carrier response without an order number is shown as an error for all carriers; the order is not sent if its shipping line is missing.
@@ -112,6 +112,7 @@ This plugin connects to the eShopLogistic service to calculate shipping costs an
 * Widget key checks by the server (on saving the key, after a rejected widget request, when the rejection mark expires) and the server check of the delivery price send the key in the same form as the widget does (key with the site suffix): the API rejects a bare key even when it is valid, so a valid key was reported as rejected and the delivery price was accepted from the browser without the server check.
 * Settings page: the cart widget key is checked with the eShopLogistic API when it is saved; the message says whether the key was accepted, rejected or could not be checked, and the warning about the widget key is updated without reloading the page.
 * Checkout: clicking the "City" field label in the block checkout opens the city selection.
+* Block checkout: the "City selection hint" setting is now shown to the customer (previously a fixed text was shown); when the city is picked from the suggestions under the "City" field, the next click (e.g. choosing a delivery rate) is no longer lost; the same city passed to the widget in a different form is no longer treated as a changed city, so a "No delivery options" result is not discarded and the widget does not recalculate all services once more.
 * Checkout: developer hints in the browser console ("ESL: ...") explain why the delivery widget did not start: missing block or fields on the page, a widget key rejected for the domain, the widget script blocked, or no requests to the plugin.
 * Status polling is not scheduled while the plugin is disabled; fixed PHP warnings in status polling and status mapping.
 * Settings page: fields are checked in the browser before saving (API and widget keys without spaces, required API key and widget key, sender phone, e-mail, INN, KPP, pickup time interval, status polling interval); errors are shown under the field and in a list above the "Save" button, and a warning is shown when the after-export status is not tracked by the status scheduler.
